@@ -1,0 +1,25 @@
+[project]
+name = "lslm"
+version = "0.1.0"
+description = "LSLM — Logical Small Language Model: reasons and talks, looks facts up in on-disk knowledge packs"
+requires-python = ">=3.12,<3.14"
+# what the app needs; the training tools are in the "train" group (uv run --group train ...)
+dependencies = [
+    "mwparserfromhell>=0.7.2",
+    "pypdf>=7.2.0",
+]
+
+[dependency-groups]
+train = [
+    "torch>=2.5",
+    "transformers>=4.57",
+    "peft>=0.17",
+    "accelerate>=1.0",
+    "safetensors>=0.4",
+    "huggingface_hub>=0.34",
+    "sentencepiece>=0.2.3",
+    "protobuf>=7.36.2",
+]
+
+[tool.uv]
+package = false

@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+models/
+runs/
+data/
+*.log
+*.gguf
+*.sqlite
+tools/
+data_raw/
+packs/
+llama-server.log
+config.json
+packs/_uploads/
+.DS_Store
+*.part

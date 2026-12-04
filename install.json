@@ -1,0 +1,26 @@
+{
+  "llama_cpp": {
+    "repo": "ggml-org/llama.cpp",
+    "tag": "b12948"
+  },
+  "model": {
+    "repo": "ibm-granite/granite-4.2-3b-GGUF",
+    "file": "granite-4.2-3b-Q4_K_M.gguf",
+    "license": "Apache 2.0",
+    "name": "LSLM beta (Granite 4.2 3B + LSLM adapter)"
+  },
+  "adapter": {
+    "url": "https://huggingface.co/NoMusic/LSLM-beta/resolve/main/lslm-lora-v1.gguf",
+    "sha256": "50dd84dd88184490167926d5b6fa0180a46ec03d7ddf4dd6cfc791b7ab3ce188",
+    "file": "models/lslm-lora-v1.gguf",
+    "license": "Apache 2.0"
+  },
+  "pack": {
+    "url": null,
+    "sha256": null,
+    "wiki_dump": "https://dumps.wikimedia.org/simplewiki/latest/simplewiki-latest-pages-articles-multistream.xml.bz2",
+    "id": "simplewiki",
+    "name": "Simple English Wikipedia",
+    "license": "CC BY-SA 4.0"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "model": "models/granite-4.2-3b-Q4_K_M.gguf",
+  "model_name": "Granite 4.2 3B (Q4_K_M)",
+  "lora": null,
+  "llm_port": 8091,
+  "app_port": 8765,
+  "context": 8192,
+  "gpu_layers": 999,
+  "packs_dir": "packs",
+  "max_searches": 3,
+  "passages_per_search": 5
+}
