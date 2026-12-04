@@ -23,13 +23,15 @@ of guessing. Change the pack and the answers change with it: the model trusts th
 * **Small and local.** Runs offline on an ordinary laptop. Packs are searched on disk,
   so even large ones barely use memory (the whole app needs about 3 GB of RAM).
 
-### Status
+### Status and roadmap
 
 | Version | Model | State |
 |---|---|---|
 | **LSLM beta** (this release) | IBM Granite 4.2 3B (Apache 2.0), fine-tuned with the LSLM adapter ([NoMusic/LSLM-beta](https://huggingface.co/NoMusic/LSLM-beta)) | works now |
-| **LSLM 1** | LSLM's own model, ~400–500M parameters, trained from scratch for language and logic, not for memorizing facts | in development |
-| **LSLM 2** | own model, ~1B parameters | planned |
+| **LSLM 1** | LSLM's own model, ~250M parameters, trained from scratch to read, reason and answer from the text it is given, not to memorize facts | in development |
+| **LSLM 2** | own model, ~500M parameters | next |
+| **LSLM 3** | own model, ~1B parameters | later: needs far more compute, so it will depend on funding and donations |
+| **LSLM 4** | own model, ~3B parameters, many languages | the long-term goal |
 
 The adapter teaches Granite the LSLM rules: search first, answer only from the passages, cite every fact,
 say plainly when the packs have nothing, always answer in English. On 150 held-out test questions it
