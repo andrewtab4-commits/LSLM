@@ -1,0 +1,10 @@
+{"set": "maths", "id": "maths-0", "question": "93 times 73?", "expect": ["6789"]}
+{"set": "maths", "id": "maths-1", "question": "75 minus 50?", "expect": ["25"]}
+{"set": "maths", "id": "maths-2", "question": "How much is 56 times 19?", "expect": ["1064"]}
+{"set": "maths", "id": "maths-3", "question": "How much is 66 times 83?", "expect": ["5478"]}
+{"set": "maths", "id": "maths-4", "question": "How much is 15 plus 75?", "expect": ["90"]}
+{"set": "maths", "id": "maths-5", "question": "How much is 91 plus 3?", "expect": ["94"]}
+{"set": "maths", "id": "maths-6", "question": "What is 38 plus 83?", "expect": ["121"]}
+{"set": "maths", "id": "maths-7", "question": "How much is 54 minus 11?", "expect": ["43"]}
+{"set": "maths", "id": "maths-8", "question": "What is 68 plus 75?", "expect": ["143"]}
+{"set": "maths", "id": "maths-9", "question": "What is 37 plus 63?", "expect": ["100"]}

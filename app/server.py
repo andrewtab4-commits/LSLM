@@ -9,6 +9,7 @@ API
   GET  /api/packs/<id>/export           pack as .zip
   POST /api/upload?file=..&pack=..&name=..   raw file body -> background import job
   GET  /api/jobs
+  POST /api/web                         {enabled?, key?, clear_key?} -> web search status (never the key)
 """
 import datetime
 import json
@@ -28,7 +29,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAX_UPLOAD = 64 * 2**30
 
 
-def make_handler(agent, packs, llm, model_name, jobs, on_quit=None):
+def make_handler(agent, packs, llm, model_name, jobs, on_quit=None, web=None):
     lock = threading.Lock()  # one answer at a time: the model is a single local process
     uploads = os.path.join(packs.root, "_uploads")
 
@@ -74,7 +75,8 @@ def make_handler(agent, packs, llm, model_name, jobs, on_quit=None):
                 self.end_headers()
                 self.wfile.write(body)
             elif path == "/api/status":
-                self._json({"app": "LSLM", "model": model_name, "model_ready": llm.alive(), "packs": packs.list()})
+                self._json({"app": "LSLM", "model": model_name, "model_ready": llm.alive(), "packs": packs.list(),
+                            "web": web.status() if web else None})
             elif path == "/api/jobs":
                 self._json(jobs.list())
             elif m := re.fullmatch(r"/api/packs/([\w\-]+)/export", path):
@@ -132,6 +134,20 @@ def make_handler(agent, packs, llm, model_name, jobs, on_quit=None):
                     self._json({"error": "unknown pack"}, 404)
             elif path == "/api/chat":
                 self._chat()
+            elif path == "/api/web":
+                # JSON only, like /api/quit: another website cannot change this without the browser asking first
+                if not web or not (self.headers.get("Content-Type") or "").startswith("application/json"):
+                    return self._json({"error": "not allowed"}, 403)
+                req = self._body()
+                change = {}
+                if "enabled" in req:
+                    change["web_enabled"] = bool(req["enabled"])
+                if (req.get("key") or "").strip():
+                    change["tavily_key"], change["web_enabled"] = req["key"].strip(), True
+                if req.get("clear_key"):
+                    change["tavily_key"] = None
+                web.settings.update(**change)
+                self._json(web.status())
             elif path == "/api/quit":
                 # JSON only: a browser cannot send that from another site without asking first (CORS)
                 if not (self.headers.get("Content-Type") or "").startswith("application/json") or not on_quit:
@@ -200,11 +216,11 @@ def make_handler(agent, packs, llm, model_name, jobs, on_quit=None):
     return Handler
 
 
-def serve(agent, packs, llm, model_name, jobs, port=8765):
+def serve(agent, packs, llm, model_name, jobs, port=8765, web=None):
     """Bind the page's port. The "Quit LSLM" button stops serve_forever (and with it the app)."""
     holder = []
     httpd = ThreadingHTTPServer(("127.0.0.1", port), make_handler(agent, packs, llm, model_name, jobs,
-                                                                  on_quit=lambda: holder[0].shutdown()))
+                                                                  on_quit=lambda: holder[0].shutdown(), web=web))
     holder.append(httpd)
     httpd.daemon_threads = True
     return httpd

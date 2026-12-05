@@ -72,6 +72,18 @@ class LlamaServer:
             except subprocess.TimeoutExpired:
                 self.proc.kill()
 
+    @staticmethod
+    def _shorten(messages, keep=700):
+        """The same messages with long tool results cut: a retry for when the context window is too small."""
+        out = []
+        for m in messages:
+            m = dict(m)
+            c = m.get("content")
+            if m.get("role") == "tool" and isinstance(c, str) and len(c) > keep:
+                m["content"] = c[:keep] + "\n[...cut to fit the model's context window]"
+            out.append(m)
+        return out if len(out) <= 6 else out[:1] + out[-5:]
+
     def chat_stream(self, messages, tools=None, tool_choice=None, max_tokens=1024, temperature=0.2):
         """Yields ('text', str) pieces and finally ('done', {'content', 'tool_calls', 'timings'})."""
         body = {"messages": messages, "stream": True, "max_tokens": max_tokens, "temperature": temperature,
@@ -82,8 +94,25 @@ class LlamaServer:
                 body["tool_choice"] = tool_choice
         req = urllib.request.Request(self.url + "/v1/chat/completions", data=json.dumps(body).encode(),
                                      headers={"Content-Type": "application/json"})
+        try:
+            r = urllib.request.urlopen(req, timeout=600)
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode("utf-8", "replace")[:400]
+            if e.code != 400 or "context" not in detail.lower():
+                raise RuntimeError(f"The model refused the request (HTTP {e.code}): {detail}") from None
+            # The question plus the found passages do not fit the model's window. Try once more with
+            # shorter passages instead of failing: a 250M model has a small window, and this is common.
+            body["messages"] = self._shorten(messages)
+            req = urllib.request.Request(self.url + "/v1/chat/completions", data=json.dumps(body).encode(),
+                                         headers={"Content-Type": "application/json"})
+            try:
+                r = urllib.request.urlopen(req, timeout=600)
+            except urllib.error.HTTPError as e2:
+                raise RuntimeError(
+                    f"The question and the passages found are longer than the model's {self.ctx}-token window. "
+                    "Ask something shorter, or switch to the beta model (config.beta.json).") from None
         content, calls, timings = [], {}, None
-        with urllib.request.urlopen(req, timeout=600) as r:
+        with r:
             for raw in r:
                 line = raw.decode("utf-8", "replace").strip()
                 if not line.startswith("data:"):

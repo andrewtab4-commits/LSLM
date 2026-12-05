@@ -1,0 +1,38 @@
+{"set": "popular", "id": "popular-0", "question": "What is the capital of Australia?", "expect": ["Canberra"]}
+{"set": "popular", "id": "popular-1", "question": "What is the capital of Canada?", "expect": ["Ottawa"]}
+{"set": "popular", "id": "popular-2", "question": "What is the capital of Japan?", "expect": ["Tokyo"]}
+{"set": "popular", "id": "popular-3", "question": "What is the capital of Brazil?", "expect": ["Brasília", "Brasilia"]}
+{"set": "popular", "id": "popular-4", "question": "What is the capital of Turkey?", "expect": ["Ankara"]}
+{"set": "popular", "id": "popular-5", "question": "What is the capital of Kenya?", "expect": ["Nairobi"]}
+{"set": "popular", "id": "popular-6", "question": "Who wrote Pride and Prejudice?", "expect": ["Jane Austen"]}
+{"set": "popular", "id": "popular-7", "question": "Who wrote Hamlet?", "expect": ["Shakespeare"]}
+{"set": "popular", "id": "popular-8", "question": "Who wrote War and Peace?", "expect": ["Tolstoy"]}
+{"set": "popular", "id": "popular-9", "question": "Who wrote Nineteen Eighty-Four?", "expect": ["Orwell"]}
+{"set": "popular", "id": "popular-10", "question": "Who wrote Don Quixote?", "expect": ["Cervantes"]}
+{"set": "popular", "id": "popular-11", "question": "Who painted the Mona Lisa?", "expect": ["Leonardo"]}
+{"set": "popular", "id": "popular-12", "question": "Who painted The Starry Night?", "expect": ["Van Gogh", "van Gogh"]}
+{"set": "popular", "id": "popular-13", "question": "Who composed the Moonlight Sonata?", "expect": ["Beethoven"]}
+{"set": "popular", "id": "popular-14", "question": "When did the Berlin Wall fall?", "expect": ["1989"]}
+{"set": "popular", "id": "popular-15", "question": "In what year did World War II end?", "expect": ["1945"]}
+{"set": "popular", "id": "popular-16", "question": "In what year did the Titanic sink?", "expect": ["1912"]}
+{"set": "popular", "id": "popular-17", "question": "When did humans first land on the Moon?", "expect": ["1969"]}
+{"set": "popular", "id": "popular-18", "question": "In what year did Christopher Columbus first reach the Americas?", "expect": ["1492"]}
+{"set": "popular", "id": "popular-19", "question": "When did the French Revolution begin?", "expect": ["1789"]}
+{"set": "popular", "id": "popular-20", "question": "When was Albert Einstein born?", "expect": ["1879"]}
+{"set": "popular", "id": "popular-21", "question": "Where was Mozart born?", "expect": ["Salzburg"]}
+{"set": "popular", "id": "popular-23", "question": "Where was Napoleon born?", "expect": ["Corsica", "Ajaccio"]}
+{"set": "popular", "id": "popular-25", "question": "Who developed the theory of relativity?", "expect": ["Einstein"]}
+{"set": "popular", "id": "popular-26", "question": "Who discovered penicillin?", "expect": ["Fleming"]}
+{"set": "popular", "id": "popular-27", "question": "What is the largest planet in the Solar System?", "expect": ["Jupiter"]}
+{"set": "popular", "id": "popular-28", "question": "What is the chemical symbol for gold?", "expect": ["Au"]}
+{"set": "popular", "id": "popular-29", "question": "How many bones are in the adult human body?", "expect": ["206"]}
+{"set": "popular", "id": "popular-30", "question": "What is the longest river in Africa?", "expect": ["Nile"]}
+{"set": "popular", "id": "popular-31", "question": "What is the highest mountain in the world?", "expect": ["Everest"]}
+{"set": "popular", "id": "popular-32", "question": "Which ocean is the largest?", "expect": ["Pacific"]}
+{"set": "popular", "id": "popular-33", "question": "What is the currency of Japan?", "expect": ["yen"]}
+{"set": "popular", "id": "popular-34", "question": "What is the official language of Brazil?", "expect": ["Portuguese"]}
+{"set": "popular", "id": "popular-35", "question": "How many players are on a football (soccer) team on the field?", "expect": ["11", "eleven"]}
+{"set": "popular", "id": "popular-36", "question": "What is the boiling point of water in degrees Celsius?", "expect": ["100"]}
+{"set": "popular", "id": "popular-37", "question": "Who invented the telephone?", "expect": ["Bell"]}
+{"set": "popular", "id": "popular-38", "question": "What gas do plants take in for photosynthesis?", "expect": ["carbon dioxide", "CO2"]}
+{"set": "popular", "id": "popular-39", "question": "Which planet is known as the Red Planet?", "expect": ["Mars"]}

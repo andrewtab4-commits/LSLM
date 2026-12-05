@@ -1,0 +1,100 @@
+{"set": "facts", "id": "facts-0", "question": "When was One More Time, One More Chance released?", "expect": ["January 22, 1997"], "title": "One More Time, One More Chance", "field": "released"}
+{"set": "facts", "id": "facts-1", "question": "Who is the mayor of Herdwangen-Schönach?", "expect": ["Alexandra Kipp"], "title": "Herdwangen-Schönach", "field": "mayor"}
+{"set": "facts", "id": "facts-2", "question": "Who is the artist behind Ya Ves?", "expect": ["Selena"], "title": "Ya Ves", "field": "artist"}
+{"set": "facts", "id": "facts-3", "question": "What nationality is Lout Donders?", "expect": ["Dutch"], "title": "Lout Donders", "field": "nationality"}
+{"set": "facts", "id": "facts-4", "question": "What's Graziano Pellè's birthday?", "expect": ["15 July 1985"], "title": "Graziano Pellè", "field": "birth date"}
+{"set": "facts", "id": "facts-5", "question": "Who wrote Apache HTTP Server?", "expect": ["Robert McCool"], "title": "Apache HTTP Server", "field": "author"}
+{"set": "facts", "id": "facts-6", "question": "Who runs Sainte-Thérence as mayor?", "expect": ["Georges Pinton"], "title": "Sainte-Thérence", "field": "mayor"}
+{"set": "facts", "id": "facts-7", "question": "What genre is Bleach GC: Tasogare Ni Mamieru Shinigami?", "expect": ["Fighting"], "title": "Bleach GC: Tasogare Ni Mamieru Shinigami", "field": "genre"}
+{"set": "facts", "id": "facts-8", "question": "What kind of style is The Altar and the Door?", "expect": ["Christian rock, pop rock"], "title": "The Altar and the Door", "field": "genre"}
+{"set": "facts", "id": "facts-9", "question": "Who wrote Citizendium?", "expect": ["Larry Sanger"], "title": "Citizendium", "field": "author"}
+{"set": "facts", "id": "facts-10", "question": "How big is the population of Imbler, Oregon?", "expect": ["245"], "title": "Imbler, Oregon", "field": "population total"}
+{"set": "facts", "id": "facts-11", "question": "How big is the population of Bilasuvar District?", "expect": ["90300"], "title": "Bilasuvar District", "field": "population total"}
+{"set": "facts", "id": "facts-12", "question": "Who wrote The Telling?", "expect": ["Ursula K. Le Guin"], "title": "The Telling", "field": "author"}
+{"set": "facts", "id": "facts-13", "question": "Who did Richard Marles marry?", "expect": ["Rachel SchutzeLisa Neville"], "title": "Richard Marles", "field": "spouse"}
+{"set": "facts", "id": "facts-14", "question": "Who is Denys Monastyrsky married to?", "expect": ["Zhanna"], "title": "Denys Monastyrsky", "field": "spouse"}
+{"set": "facts", "id": "facts-15", "question": "When was The Day the Sun Went Out released?", "expect": ["October 7, 1997"], "title": "The Day the Sun Went Out", "field": "released"}
+{"set": "facts", "id": "facts-16", "question": "What is the population of Razavi Khorasan province?", "expect": ["5593079"], "title": "Razavi Khorasan province", "field": "population total"}
+{"set": "facts", "id": "facts-17", "question": "Where did Maxine Bahns study?", "expect": ["New York University"], "title": "Maxine Bahns", "field": "alma mater"}
+{"set": "facts", "id": "facts-18", "question": "What is the official language of Solomon Islands?", "expect": ["English"], "title": "Solomon Islands", "field": "official languages"}
+{"set": "facts", "id": "facts-19", "question": "Where did Rubén Aguirre die?", "expect": ["Puerto Vallarta, Mexico"], "title": "Rubén Aguirre", "field": "death place"}
+{"set": "facts", "id": "facts-20", "question": "What is the area of Bihać?", "expect": ["900"], "title": "Bihać", "field": "area total km2"}
+{"set": "facts", "id": "facts-21", "question": "Which country is University of Mississippi in?", "expect": ["United States"], "title": "University of Mississippi", "field": "country"}
+{"set": "facts", "id": "facts-22", "question": "What's Lalji Tandon's birthday?", "expect": ["12 April 1935"], "title": "Lalji Tandon", "field": "birth date"}
+{"set": "facts", "id": "facts-23", "question": "Who is the mayor of Bertrimoutier?", "expect": ["Jacques Nicolle"], "title": "Bertrimoutier", "field": "mayor"}
+{"set": "facts", "id": "facts-24", "question": "Where did Miller Williams die?", "expect": ["Fayetteville, Arkansas, U.S."], "title": "Miller Williams", "field": "death place"}
+{"set": "facts", "id": "facts-25", "question": "What kind of style is WhatsApp?", "expect": ["Instant messaging, VoIP"], "title": "WhatsApp", "field": "genre"}
+{"set": "facts", "id": "facts-26", "question": "What is the elevation of Firth, Idaho?", "expect": ["1393"], "title": "Firth, Idaho", "field": "elevation m"}
+{"set": "facts", "id": "facts-27", "question": "How big is Pavia?", "expect": ["62"], "title": "Pavia", "field": "area total km2"}
+{"set": "facts", "id": "facts-28", "question": "What does Mary Catherine Bateson do?", "expect": ["Cultural anthropologist"], "title": "Mary Catherine Bateson", "field": "occupation"}
+{"set": "facts", "id": "facts-29", "question": "When was Rockefeller University established?", "expect": ["1901"], "title": "Rockefeller University", "field": "established"}
+{"set": "facts", "id": "facts-30", "question": "Who wrote Heartfire?", "expect": ["Orson Scott Card"], "title": "Heartfire", "field": "author"}
+{"set": "facts", "id": "facts-31", "question": "What nationality is Benigno Aquino Sr.?", "expect": ["Filipino"], "title": "Benigno Aquino Sr.", "field": "nationality"}
+{"set": "facts", "id": "facts-32", "question": "How big is the population of Volnovakha Raion?", "expect": ["139014"], "title": "Volnovakha Raion", "field": "population total"}
+{"set": "facts", "id": "facts-33", "question": "Who is the author of A Storm of Swords?", "expect": ["George R. R. Martin"], "title": "A Storm of Swords", "field": "author"}
+{"set": "facts", "id": "facts-34", "question": "Where did Richard J. Daley study?", "expect": ["DePaul University"], "title": "Richard J. Daley", "field": "alma mater"}
+{"set": "facts", "id": "facts-35", "question": "Who made Teenage Frankenstein?", "expect": ["Alice Cooper"], "title": "Teenage Frankenstein", "field": "artist"}
+{"set": "facts", "id": "facts-36", "question": "When was M275 motorway established?", "expect": ["1976"], "title": "M275 motorway", "field": "established"}
+{"set": "facts", "id": "facts-37", "question": "What kind of style is ¿Qué Creias??", "expect": ["Latin, Mariachi"], "title": "¿Qué Creias?", "field": "genre"}
+{"set": "facts", "id": "facts-38", "question": "What genre is Justyna Steczkowska?", "expect": ["Pop, trip hop, alternative music"], "title": "Justyna Steczkowska", "field": "genre"}
+{"set": "facts", "id": "facts-39", "question": "Who is the director of Alpha and Omega: The Legend of the Saw Tooth Cave?", "expect": ["Richard Rich"], "title": "Alpha and Omega: The Legend of the Saw Tooth Cave", "field": "director"}
+{"set": "facts", "id": "facts-40", "question": "What is the population of Carpenter, Iowa?", "expect": ["87"], "title": "Carpenter, Iowa", "field": "population total"}
+{"set": "facts", "id": "facts-41", "question": "What money is used in Vanuatu?", "expect": ["Vanuatu vatu"], "title": "Vanuatu", "field": "currency"}
+{"set": "facts", "id": "facts-42", "question": "How many people live in Jefferson County, Washington?", "expect": ["32977"], "title": "Jefferson County, Washington", "field": "population total"}
+{"set": "facts", "id": "facts-43", "question": "What does Marcus Belgrave do?", "expect": ["Musician"], "title": "Marcus Belgrave", "field": "occupation"}
+{"set": "facts", "id": "facts-44", "question": "Who was Marc Fumaroli's spouse?", "expect": ["Las tres mellizas bebés"], "title": "Marc Fumaroli", "field": "spouse"}
+{"set": "facts", "id": "facts-45", "question": "When did Brandon Bernard pass away?", "expect": ["10 December 2020"], "title": "Brandon Bernard", "field": "death date"}
+{"set": "facts", "id": "facts-46", "question": "Who directed The Accountant 2?", "expect": ["Gavin O'Connor"], "title": "The Accountant 2", "field": "director"}
+{"set": "facts", "id": "facts-47", "question": "How large is Hradec Králové in square kilometres?", "expect": ["105.61"], "title": "Hradec Králové", "field": "area total km2"}
+{"set": "facts", "id": "facts-48", "question": "Who made All Hope Is Gone?", "expect": ["Slipknot"], "title": "All Hope Is Gone", "field": "artist"}
+{"set": "facts", "id": "facts-49", "question": "Who was Cynog Dafis's spouse?", "expect": ["Llinos Iorwerth Jones"], "title": "Cynog Dafis", "field": "spouse"}
+{"set": "facts", "id": "facts-50", "question": "where was Giorgi Baramidze born", "expect": ["Tbilisi, Georgian SSR"], "title": "Giorgi Baramidze", "field": "birth place"}
+{"set": "facts", "id": "facts-51", "question": "What is the official language of United States Minor Outlying Islands?", "expect": ["English"], "title": "United States Minor Outlying Islands", "field": "official languages"}
+{"set": "facts", "id": "facts-52", "question": "When was Ontario Highway 5 established?", "expect": ["1920"], "title": "Ontario Highway 5", "field": "established"}
+{"set": "facts", "id": "facts-53", "question": "What was Edward Windsor's profession?", "expect": ["Travel Specialist and Tour Operator"], "title": "Edward Windsor", "field": "occupation"}
+{"set": "facts", "id": "facts-54", "question": "In what country is Up the Chastity Belt?", "expect": ["United Kingdom"], "title": "Up the Chastity Belt", "field": "country"}
+{"set": "facts", "id": "facts-55", "question": "When was Houston Rockets founded?", "expect": ["1967"], "title": "Houston Rockets", "field": "founded"}
+{"set": "facts", "id": "facts-56", "question": "Which university did Marisa Matias go to?", "expect": ["University of Coimbra"], "title": "Marisa Matias", "field": "alma mater"}
+{"set": "facts", "id": "facts-57", "question": "When did Antonio de la Torre Villalpando pass away?", "expect": ["2 August 2021"], "title": "Antonio de la Torre Villalpando", "field": "death date"}
+{"set": "facts", "id": "facts-58", "question": "Who did Henry S. Dogin marry?", "expect": ["Cynthia Dogin"], "title": "Henry S. Dogin", "field": "spouse"}
+{"set": "facts", "id": "facts-59", "question": "When did Constantine P. Cavafy pass away?", "expect": ["29 April 1933"], "title": "Constantine P. Cavafy", "field": "death date"}
+{"set": "facts", "id": "facts-60", "question": "What is Ole Kirk Christiansen known for doing?", "expect": ["Carpenter"], "title": "Ole Kirk Christiansen", "field": "occupation"}
+{"set": "facts", "id": "facts-61", "question": "What year did János Göröcs die?", "expect": ["23 February 2020"], "title": "János Göröcs", "field": "death date"}
+{"set": "facts", "id": "facts-62", "question": "Which university did Alexandre Millerand go to?", "expect": ["University of Paris"], "title": "Alexandre Millerand", "field": "alma mater"}
+{"set": "facts", "id": "facts-63", "question": "Who runs Mareno di Piave as mayor?", "expect": ["Eugenio Tocchet"], "title": "Mareno di Piave", "field": "mayor"}
+{"set": "facts", "id": "facts-64", "question": "When was Windorah established?", "expect": ["1880"], "title": "Windorah", "field": "established"}
+{"set": "facts", "id": "facts-65", "question": "capital of Kingdom of Great Britain?", "expect": ["London"], "title": "Kingdom of Great Britain", "field": "capital"}
+{"set": "facts", "id": "facts-66", "question": "Who runs Loveresse as mayor?", "expect": ["Pascal Balli"], "title": "Loveresse", "field": "mayor"}
+{"set": "facts", "id": "facts-67", "question": "When did Isidore Mankofsky die?", "expect": ["11 March 2021"], "title": "Isidore Mankofsky", "field": "death date"}
+{"set": "facts", "id": "facts-68", "question": "Who wrote Fida'i?", "expect": ["Sagħid Możajn"], "title": "Fida'i", "field": "author"}
+{"set": "facts", "id": "facts-69", "question": "What genre is Defenders of the Faith?", "expect": ["Heavy metal"], "title": "Defenders of the Faith", "field": "genre"}
+{"set": "facts", "id": "facts-70", "question": "What is Hans Grosheide's date of birth?", "expect": ["6 August 1930"], "title": "Hans Grosheide", "field": "birth date"}
+{"set": "facts", "id": "facts-71", "question": "Which country is Random Hearts in?", "expect": ["United States"], "title": "Random Hearts", "field": "country"}
+{"set": "facts", "id": "facts-72", "question": "When did Gregorio Conrado Álvarez die?", "expect": ["28 December 2016"], "title": "Gregorio Conrado Álvarez", "field": "death date"}
+{"set": "facts", "id": "facts-73", "question": "In what country is Relapse Records?", "expect": ["United States"], "title": "Relapse Records", "field": "country"}
+{"set": "facts", "id": "facts-74", "question": "When did Gia Carangi die?", "expect": ["18 November 1986"], "title": "Gia Carangi", "field": "death date"}
+{"set": "facts", "id": "facts-75", "question": "What language do people speak in Guinea?", "expect": ["French"], "title": "Guinea", "field": "official languages"}
+{"set": "facts", "id": "facts-76", "question": "When was Atlanta Dream founded?", "expect": ["2008"], "title": "Atlanta Dream", "field": "founded"}
+{"set": "facts", "id": "facts-77", "question": "What is the elevation of Pic Palas?", "expect": ["2974"], "title": "Pic Palas", "field": "elevation m"}
+{"set": "facts", "id": "facts-78", "question": "Who is the artist behind You Got the Love?", "expect": ["the Source featuring Candi Staton"], "title": "You Got the Love", "field": "artist"}
+{"set": "facts", "id": "facts-79", "question": "In what country is ITV Evening News?", "expect": ["United Kingdom"], "title": "ITV Evening News", "field": "country"}
+{"set": "facts", "id": "facts-80", "question": "What is the official language of Saint Kitts and Nevis?", "expect": ["English"], "title": "Saint Kitts and Nevis", "field": "official languages"}
+{"set": "facts", "id": "facts-81", "question": "What nationality was Didier Guillaume?", "expect": ["French"], "title": "Didier Guillaume", "field": "nationality"}
+{"set": "facts", "id": "facts-82", "question": "How big is Sabour, Pakistan?", "expect": ["2.75"], "title": "Sabour, Pakistan", "field": "area total km2"}
+{"set": "facts", "id": "facts-83", "question": "Which country is Nekenčiu reklamos in?", "expect": ["Lithuania"], "title": "Nekenčiu reklamos", "field": "country"}
+{"set": "facts", "id": "facts-84", "question": "How high above sea level is Mazirat?", "expect": ["400"], "title": "Mazirat", "field": "elevation m"}
+{"set": "facts", "id": "facts-85", "question": "Where was Tomáš Koubek born?", "expect": ["Hradec Králové, Czechoslovakia"], "title": "Tomáš Koubek", "field": "birth place"}
+{"set": "facts", "id": "facts-86", "question": "What nationality was Luis Rubiales?", "expect": ["Spanish"], "title": "Luis Rubiales", "field": "nationality"}
+{"set": "facts", "id": "facts-87", "question": "Who is the director of Sukh Mhanje Nakki Kay Asta?", "expect": ["Chandrakant Kanse"], "title": "Sukh Mhanje Nakki Kay Asta", "field": "director"}
+{"set": "facts", "id": "facts-88", "question": "Who did Macbeth, King of Scotland marry?", "expect": ["Gruoch"], "title": "Macbeth, King of Scotland", "field": "spouse"}
+{"set": "facts", "id": "facts-89", "question": "How high above sea level is Casarsa della Delizia?", "expect": ["44"], "title": "Casarsa della Delizia", "field": "elevation m"}
+{"set": "facts", "id": "facts-90", "question": "What's the capital city of Saxe-Meiningen?", "expect": ["Meiningen"], "title": "Saxe-Meiningen", "field": "capital"}
+{"set": "facts", "id": "facts-91", "question": "Who runs Villeneuve-Saint-Vistre-et-Villevotte as mayor?", "expect": ["William Noblet"], "title": "Villeneuve-Saint-Vistre-et-Villevotte", "field": "mayor"}
+{"set": "facts", "id": "facts-92", "question": "What is the elevation of Cheux?", "expect": ["102"], "title": "Cheux", "field": "elevation m"}
+{"set": "facts", "id": "facts-93", "question": "How big is the population of Barda District?", "expect": ["129,600"], "title": "Barda District", "field": "population total"}
+{"set": "facts", "id": "facts-94", "question": "Who made Recovering the Satellites?", "expect": ["Counting Crows"], "title": "Recovering the Satellites", "field": "artist"}
+{"set": "facts", "id": "facts-95", "question": "When was Villanova University founded?", "expect": ["1842"], "title": "Villanova University", "field": "established"}
+{"set": "facts", "id": "facts-96", "question": "In what country is University of Nigeria?", "expect": ["Nigeria"], "title": "University of Nigeria", "field": "country"}
+{"set": "facts", "id": "facts-97", "question": "How big is the population of Scheveningen?", "expect": ["55717"], "title": "Scheveningen", "field": "population total"}
+{"set": "facts", "id": "facts-98", "question": "What is the elevation of Ohakune?", "expect": ["582"], "title": "Ohakune", "field": "elevation m"}
+{"set": "facts", "id": "facts-99", "question": "Where was Víctor Rodríguez Andrade born?", "expect": ["Montevideo, Uruguay"], "title": "Víctor Rodríguez Andrade", "field": "birth place"}

@@ -8,5 +8,8 @@
   "gpu_layers": 999,
   "packs_dir": "packs",
   "max_searches": 3,
-  "passages_per_search": 5
+  "passages_per_search": 5,
+  "web_mode": "merged",
+  "web_results": 3,
+  "system_prompt_file": null
 }

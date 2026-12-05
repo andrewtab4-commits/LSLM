@@ -1,0 +1,88 @@
+{
+  "tokenizer_class": "LlamaTokenizer",
+  "model_max_length": 2048,
+  "add_bos_token": true,
+  "add_eos_token": false,
+  "legacy": false,
+  "add_prefix_space": false,
+  "clean_up_tokenization_spaces": false,
+  "bos_token": "<s>",
+  "eos_token": "<|im_end|>",
+  "unk_token": "<unk>",
+  "pad_token": "<|pad|>",
+  "added_tokens_decoder": {
+    "3": {
+      "content": "<|im_start|>",
+      "lstrip": false,
+      "rstrip": false,
+      "normalized": false,
+      "single_word": false,
+      "special": true
+    },
+    "4": {
+      "content": "<|im_end|>",
+      "lstrip": false,
+      "rstrip": false,
+      "normalized": false,
+      "single_word": false,
+      "special": true
+    },
+    "5": {
+      "content": "<think>",
+      "lstrip": false,
+      "rstrip": false,
+      "normalized": false,
+      "single_word": false,
+      "special": false
+    },
+    "6": {
+      "content": "</think>",
+      "lstrip": false,
+      "rstrip": false,
+      "normalized": false,
+      "single_word": false,
+      "special": false
+    },
+    "7": {
+      "content": "<tool_call>",
+      "lstrip": false,
+      "rstrip": false,
+      "normalized": false,
+      "single_word": false,
+      "special": false
+    },
+    "8": {
+      "content": "</tool_call>",
+      "lstrip": false,
+      "rstrip": false,
+      "normalized": false,
+      "single_word": false,
+      "special": false
+    },
+    "9": {
+      "content": "<tool_response>",
+      "lstrip": false,
+      "rstrip": false,
+      "normalized": false,
+      "single_word": false,
+      "special": false
+    },
+    "10": {
+      "content": "</tool_response>",
+      "lstrip": false,
+      "rstrip": false,
+      "normalized": false,
+      "single_word": false,
+      "special": false
+    },
+    "11": {
+      "content": "<|pad|>",
+      "lstrip": false,
+      "rstrip": false,
+      "normalized": false,
+      "single_word": false,
+      "special": true
+    }
+  },
+  "chat_template": "{#- LSLM chat template: ChatML turns, Hermes-style tool calls, reasoning in <think> ... </think>. -#}\n{%- if tools %}\n{{- '<|im_start|>system\\n' }}\n{%- if messages[0].role == 'system' %}\n{{- messages[0].content + '\\n\\n' }}\n{%- endif %}\n{{- '# Tools\\n\\nYou can call these functions. Each is described in JSON inside <tools></tools>:\\n<tools>' }}\n{%- for tool in tools %}\n{{- '\\n' + (tool | tojson) }}\n{%- endfor %}\n{{- '\\n</tools>\\n\\nTo call a function, reply with a JSON object inside <tool_call></tool_call> tags:\\n<tool_call>\\n{\"name\": <function-name>, \"arguments\": <args-json-object>}\\n</tool_call><|im_end|>\\n' }}\n{%- elif messages[0].role == 'system' %}\n{{- '<|im_start|>system\\n' + messages[0].content + '<|im_end|>\\n' }}\n{%- endif %}\n{%- for message in messages %}\n{%- if message.role == 'user' %}\n{{- '<|im_start|>user\\n' + message.content + '<|im_end|>\\n' }}\n{%- elif message.role == 'assistant' %}\n{{- '<|im_start|>assistant\\n' }}\n{%- if message.content %}\n{{- message.content }}\n{%- endif %}\n{%- if message.tool_calls %}\n{%- for tool_call in message.tool_calls %}\n{%- if tool_call.function is defined %}\n{%- set tool_call = tool_call.function %}\n{%- endif %}\n{%- if loop.first and not message.content %}\n{{- '<tool_call>\\n{\"name\": \"' + tool_call.name + '\", \"arguments\": ' }}\n{%- else %}\n{{- '\\n<tool_call>\\n{\"name\": \"' + tool_call.name + '\", \"arguments\": ' }}\n{%- endif %}\n{%- if tool_call.arguments is string %}\n{{- tool_call.arguments }}\n{%- else %}\n{{- tool_call.arguments | tojson }}\n{%- endif %}\n{{- '}\\n</tool_call>' }}\n{%- endfor %}\n{%- endif %}\n{{- '<|im_end|>\\n' }}\n{%- elif message.role == 'tool' %}\n{%- if loop.first or messages[loop.index0 - 1].role != 'tool' %}\n{{- '<|im_start|>user' }}\n{%- endif %}\n{{- '\\n<tool_response>\\n' + message.content + '\\n</tool_response>' }}\n{%- if loop.last or messages[loop.index0 + 1].role != 'tool' %}\n{{- '<|im_end|>\\n' }}\n{%- endif %}\n{%- endif %}\n{%- endfor %}\n{%- if add_generation_prompt %}\n{{- '<|im_start|>assistant\\n' }}\n{%- endif %}\n"
+}

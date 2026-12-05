@@ -14,3 +14,8 @@ config.json
 packs/_uploads/
 .DS_Store
 *.part
+settings.json
+settings.json.tmp
+eval/packs/
+eval/results/
+eval/web_cache/

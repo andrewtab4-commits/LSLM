@@ -46,12 +46,14 @@ h2 { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.07em; color
 .switch span::before { content: ""; position: absolute; width: 15px; height: 15px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .15s; }
 .switch input:checked + span { background: var(--accent); }
 .switch input:checked + span::before { transform: translateX(15px); }
-.drop { border: 1.5px dashed var(--line); border-radius: 12px; padding: 12px; text-align: center; color: var(--muted); font-size: 12.5px; cursor: pointer; }
-.drop:hover, body.dragging .drop { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.card .wide { width: 100%; padding: 11px; font-weight: 600; }
+.card .or { color: var(--muted); font-size: 12.5px; text-align: center; margin: 16px 0 6px; }
 .job { font-size: 12.5px; margin-top: 8px; }
 .job .bar { height: 4px; background: var(--line); border-radius: 4px; overflow: hidden; margin-top: 4px; }
 .job .bar i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .3s; }
 .job.error { color: var(--warn); }
+.ghost.danger { color: var(--warn); }
+.card .lead a { color: var(--accent); }
 .job.done { color: var(--ok); }
 .status { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); flex: none; }
@@ -78,6 +80,10 @@ main { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; min-widt
 @keyframes blink { 50% { opacity: 1; } }
 .answer p { margin: 0 0 10px; }
 .answer ul { margin: 0 0 10px; padding-left: 20px; }
+.think { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid var(--accent-soft); background: var(--bg);
+  border-radius: 0 8px 8px 0; font-size: 13px; color: var(--muted); }
+.think summary { cursor: pointer; font-weight: 650; color: var(--muted); font-size: 12px; }
+.think p { margin: 6px 0 0; }
 .cite { display: inline-block; font-size: 11px; font-weight: 700; line-height: 1; padding: 3px 5px; margin: 0 1px; border-radius: 5px;
         background: var(--accent-soft); color: var(--accent); cursor: pointer; vertical-align: 2px; }
 .sources { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -141,9 +147,10 @@ body.dragging .dragcover { display: grid; }
   <div class="status" id="status"><span class="dot"></span>connecting…</div>
   <h2>Knowledge packs <button class="link" id="newPack">+ New</button></h2>
   <div id="packs"></div>
-  <div class="drop" id="drop">Drop files here or <b>click to add</b><br>txt · md · pdf · docx · html · csv · json<br>Wikipedia dump · pack .zip</div>
-  <input type="file" id="file" multiple hidden>
   <div id="jobs"></div>
+  <input type="file" id="file" multiple hidden>
+  <h2>Web search</h2>
+  <div id="webBox"></div>
   <div class="side-foot">
     <button class="ghost" id="clear">New chat</button>
     <button class="ghost" id="help">How it works</button>
@@ -188,11 +195,26 @@ body.dragging .dragcover { display: grid; }
 
 <div class="overlay" id="packDlg">
   <div class="card">
-    <h3>New knowledge pack</h3>
-    <p class="lead">An empty pack for your own files. You can add files to it at any time.</p>
+    <h3>Add knowledge</h3>
+    <p class="lead">Add files: documents (txt, md, pdf, docx, html, csv, json), a Wikipedia dump (.xml.bz2) or a pack (.zip).
+      You can also drop them anywhere on this page.</p>
+    <button class="ghost wide" id="pFiles">Choose files…</button>
+    <div class="or">or create an empty pack and fill it later</div>
     <label>Name</label><input id="pName" placeholder="e.g. Survival guide">
     <label>Description (optional)</label><input id="pDesc" placeholder="What is in it">
     <div class="nav"><span style="margin-right:auto"></span><button class="ghost" id="pCancel">Cancel</button><button class="primary" id="pCreate">Create</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="webDlg">
+  <div class="card">
+    <h3>Web search</h3>
+    <p class="lead">LSLM can also look things up on the web through <b>Tavily</b>, a search service made for AI assistants
+      (text only, no ads or images). It needs your own Tavily API key: sign up at
+      <a href="https://tavily.com" target="_blank" rel="noopener">tavily.com</a> and copy the key from your dashboard.
+      The key is saved only on this computer. Each search uses one Tavily credit.</p>
+    <label>Tavily API key</label><input id="wKey" type="password" autocomplete="off" spellcheck="false" placeholder="tvly-…">
+    <div class="nav"><button class="ghost danger" id="wClear" style="margin-right:auto">Remove key</button><button class="ghost" id="wCancel">Cancel</button><button class="primary" id="wSave">Save</button></div>
   </div>
 </div>
 
@@ -241,6 +263,7 @@ async function loadStatus() {
     const s = await (await fetch("/api/status")).json();
     $("#status").innerHTML = `<span class="dot ${s.model_ready ? "on" : ""}"></span>${esc(s.model)}${s.model_ready ? "" : " · not running"}`;
     drawPacks(s.packs);
+    drawWeb(s.web);
   } catch { $("#status").innerHTML = '<span class="dot"></span>app is not running'; }
 }
 
@@ -277,6 +300,41 @@ function drawPacks(list) {
     box.appendChild(el);
   }
 }
+
+// ---------------------------------------------------------------- web search
+function drawWeb(w) {
+  const box = $("#webBox");
+  if (!w) { box.innerHTML = ""; return; }
+  const meta = !w.has_key ? "Off · needs a Tavily API key" : w.enabled ? "On · each search uses 1 Tavily credit" : "Off";
+  box.innerHTML = `<div class="pack${w.enabled ? "" : " off"}"><div class="row"><div class="name">Tavily</div>
+    <button class="more" title="Key">⋯</button>
+    <label class="switch" title="Search the web"><input type="checkbox" ${w.enabled ? "checked" : ""}><span></span></label></div>
+    <div class="meta">${meta}</div></div>`;
+  box.querySelector(".more").onclick = () => openWebDlg(w);
+  box.querySelector("input").onchange = async e => {
+    if (!w.has_key) { e.target.checked = false; openWebDlg(w); return; }
+    drawWeb(await webPost({enabled: e.target.checked}));
+    toast(e.target.checked ? "Web search is on" : "Web search is off");
+  };
+}
+async function webPost(body) {
+  return (await fetch("/api/web", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)})).json();
+}
+function openWebDlg(w) {
+  $("#wKey").value = ""; $("#wKey").placeholder = w.has_key ? (w.from_env ? "set by TAVILY_API_KEY" : "a key is saved · paste a new one to replace it") : "tvly-…";
+  $("#wClear").style.visibility = w.has_key && !w.from_env ? "visible" : "hidden";
+  dialog("#webDlg", true); $("#wKey").focus();
+}
+$("#wCancel").onclick = () => dialog("#webDlg", false);
+$("#wSave").onclick = async () => {
+  const key = $("#wKey").value.trim();
+  dialog("#webDlg", false);
+  if (key) { drawWeb(await webPost({key})); toast("Key saved. Web search is on"); }
+};
+$("#wClear").onclick = async () => {
+  if (!confirm("Remove the saved Tavily key from this computer?")) return;
+  dialog("#webDlg", false); drawWeb(await webPost({clear_key: true})); toast("Key removed");
+};
 
 function dialog(id, show) { $(id).classList.toggle("show", show); }
 $("#newPack").onclick = () => { $("#pName").value = ""; $("#pDesc").value = ""; dialog("#packDlg", true); $("#pName").focus(); };
@@ -367,7 +425,7 @@ function drawJobs() {
       ${j.state === "running" || j.state === "uploading" ? `<div class="bar"><i style="width:${Math.round(100 * (j.progress || 0))}%"></i></div>` : ""}</div>`).join("");
 }
 
-$("#drop").onclick = () => { uploadTarget = null; $("#file").click(); };
+$("#pFiles").onclick = () => { dialog("#packDlg", false); uploadTarget = null; $("#file").click(); };
 $("#file").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
 let dragN = 0;
 addEventListener("dragenter", e => { if ([...e.dataTransfer.types].includes("Files")) { dragN++; document.body.classList.add("dragging"); } });
@@ -398,7 +456,7 @@ function showPassage(m, src) {
   box.dataset.n = src.n;
   const sec = src.section === "Introduction" ? "" : " — " + esc(src.section);
   box.innerHTML = `<div class="passage"><b>[${src.n}] ${esc(src.title)}</b>${sec}<br>${esc(src.text)}<br>
-    <span class="foot">${esc(src.pack)}${src.url ? ` · <a href="${esc(src.url)}" target="_blank" rel="noopener">open the article</a>` : ""}</span></div>`;
+    <span class="foot">${esc(src.pack)}${src.url ? ` · <a href="${esc(src.url)}" target="_blank" rel="noopener">${src.pack.startsWith("web") ? "open the page" : "open the article"}</a>` : ""}</span></div>`;
 }
 
 function setBusy(b) {
@@ -437,13 +495,19 @@ async function ask() {
           buf = ""; ans.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
           const s = document.createElement("div");
           s.className = "step";
-          s.innerHTML = `🔎 searched <b>${esc(ev.query)}</b> · ${ev.hits.length} passages · ${ev.ms} ms` +
+          const nWeb = ev.hits.filter(h => (h.pack || "").startsWith("web")).length;
+          s.innerHTML = `${ev.web ? "🌐" : "🔎"} searched <b>${esc(ev.query)}</b> · ${ev.hits.length} passages` +
+            (nWeb && nWeb < ev.hits.length ? ` (${nWeb} from the web)` : nWeb ? " from the web" : "") + ` · ${ev.ms} ms` +
+            (ev.error ? ` <span class="error">· ${esc(ev.error)}</span>` : "") +
             (ev.hits.length ? `<span class="hits">${ev.hits.map(h => `[${h.n}] ${esc(h.title)}`).join(" · ")}</span>` : "");
           steps.appendChild(s);
         } else if (ev.type === "done") {
           finished = true;
           sources = ev.sources;
-          ans.innerHTML = render(ev.answer || "(no answer)");
+          const think = (ev.raw || "").match(/<think>([\s\S]*?)(?:<\/think>|$)/);
+          ans.innerHTML = (think && think[1].trim()
+            ? `<details class="think" open><summary>Reasoning</summary>${render(think[1].trim())}</details>` : "") +
+            render(ev.answer || "(no answer)");
           const used = new Set(ev.cited);
           const sb = m.querySelector(".sources");
           for (const src of sources.filter(s => used.has(s.n)).concat(sources.filter(s => !used.has(s.n)))) {

@@ -7,6 +7,7 @@ exactly what it will see in the app. Kinds of examples:
   counterfact   the pack says something different from the real world -> follow the pack
   second_search first results lack the fact -> model searches again with better keywords
   abstain       made-up subject, nothing in the pack -> say so (sometimes after a second search)
+  conflict      two packs give different values -> report both with their packs and citations, don't pick one
   foreign       question in another language -> answer in English
   followup      two-turn conversation
   smalltalk / task  no facts needed -> plain helpful English, no citations
@@ -147,6 +148,23 @@ TASKS = [
      "Not quite. In standard English it should be: \"He and I went to the shop.\""),
 ]
 
+# second packs for "conflict" examples: generic names, no real publishers
+OTHER_PACKS = ["Travel Guide", "My notes", "School Textbook", "World Almanac 2009", "Company Wiki", "Old Encyclopedia",
+               "Local History Notes", "Fact Sheet", "Course Handouts", "Reference Cards"]
+CONFLICT_A = [
+    "The packs disagree. {pa} says {sa} [{na}], but {pb} gives {vb} [{nb}].",
+    "I found two different answers. According to {pa}, {sa} [{na}]. {pb} says {vb} instead [{nb}].",
+    "{pa} and {pb} don't agree here: {pa} says {va} [{na}], while {pb} says {vb} [{nb}].",
+    "My sources differ on this. {Sa} according to {pa} [{na}], but {pb} gives {vb} [{nb}].",
+]
+CONFLICT_WHICH = [
+    ("Which one is right?", "I can't tell from the packs alone: they simply give different answers. {pa} says {va} and "
+     "{pb} says {vb}. If one of them is newer or more trustworthy for you, I'd go with that one."),
+    ("So which is correct?", "The knowledge packs don't say which one is correct. {pa} gives {va}, {pb} gives {vb}. "
+     "You could check which source is more recent, or switch off the one you trust less."),
+    ("Who is right?", "I don't know which source is right; I only have what they say. {pa}: {va}. {pb}: {vb}."),
+]
+
 NONCE_SYL = ["vel", "mor", "qui", "tar", "bren", "dol", "ska", "lio", "the", "zan", "orn", "fel", "gra", "ush", "ny",
              "pel", "rho", "kai", "ven", "dra"]
 
@@ -175,6 +193,25 @@ def clean_value(v, kind):
         if not 1 <= len(parts) <= 5 or any(len(p) > 30 for p in parts):
             return None
     return v
+
+
+def alt_value(rng, v, kind, pool):
+    """A believable different value: a nearby number or year, or another value of the same field."""
+    if kind == "number":
+        try:
+            x = float(v.replace(",", ""))
+        except ValueError:
+            return None
+        y = x * rng.choice([rng.uniform(0.7, 0.95), rng.uniform(1.05, 1.4)])
+        y = round(y, 1) if "." in v else int(round(y))
+        return f"{y:,}" if "," in v else str(y)
+    if kind == "date":
+        m = re.search(r"\d{4}", v)
+        if not m:
+            return None
+        return v[:m.start()] + str(int(m.group()) + rng.choice([-1, 1]) * rng.randint(1, 12)) + v[m.end():]
+    alts = [a for a in rng.sample(pool, min(30, len(pool))) if norm(a) != norm(v) and v.lower() not in a.lower()]
+    return alts[0] if alts else None
 
 
 def parse_facts(text):
@@ -269,6 +306,38 @@ class Builder:
         return {"kind": kind, "messages": self.convo(q, steps, answer, history), "expect": shown,
                 "question": q, "title": title}
 
+    def conflict(self, title, key, value, alt, other_pack, ask_which=False):
+        """Two packs give different values for the same fact: the answer reports both, with sources."""
+        qs, ans, kw, _ = FACTS[key]
+        q = self.rng.choice(qs).format(T=title)
+        hits = self.search(q)
+        n = self.find(hits, value)
+        if n is None:
+            return None
+        orig = hits[n - 1]
+        if alt.lower() in orig["text"].lower():
+            return None
+        copy = dict(orig, pack_name=other_pack, text=re.sub(re.escape(value), alt, orig["text"], flags=re.I))
+        hits = [h for h in hits if h is not orig][:3]
+        i, j = sorted(self.rng.sample(range(len(hits) + 2), 2))
+        hits.insert(i, orig if self.rng.random() < 0.5 else copy)
+        hits.insert(j, copy if orig in hits else orig)
+        na, nb = hits.index(orig) + 1, hits.index(copy) + 1
+        pa, pb, va, vb = orig["pack_name"], other_pack, value, alt
+        if nb < na:                      # mention the passage that ranks higher first
+            na, nb, pa, pb, va, vb = nb, na, pb, pa, vb, va
+        sa = self.fill(self.rng.choice(ans), title, va)
+        answer = self.rng.choice(CONFLICT_A).format(pa=pa, pb=pb, sa=sa[0].lower() + sa[1:] if not sa.startswith(title)
+                                                    else sa, Sa=sa, va=va, vb=vb, na=na, nb=nb)
+        system = SYSTEM.format(max_searches=3, packs=f"{PACKS_LINE}, {other_pack}")
+        msgs = self.convo(q, [(q, hits, False)], answer)
+        msgs[0] = {"role": "system", "content": system}
+        if ask_which:
+            follow, reply = self.rng.choice(CONFLICT_WHICH)
+            msgs.append({"role": "user", "content": follow})
+            msgs.append({"role": "assistant", "content": reply.format(pa=pa, pb=pb, va=va, vb=vb), "train": True})
+        return {"kind": "conflict", "messages": msgs, "expect": [va, vb], "question": q, "title": title}
+
     def overview(self, title, person):
         q = self.rng.choice(OVERVIEW_Q["person" if person else "thing"]).format(T=title)
         hits = self.search(q)
@@ -319,6 +388,7 @@ def main():
     ap.add_argument("--eval_n", type=int, default=150)
     ap.add_argument("--out", default="data")
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--only", default=None, help="make only this kind of example, e.g. conflict")
     args = ap.parse_args()
     rng = random.Random(args.seed)
     pm = PackManager("packs")
@@ -345,7 +415,9 @@ def main():
 
     is_eval = lambda t: int(hashlib.md5(t.encode()).hexdigest(), 16) % 10 == 0  # noqa: E731
     mix = [("fact", .50), ("counterfact", .12), ("overview", .12), ("abstain", .08), ("foreign", .06),
-           ("followup", .05), ("smalltalk", .03), ("task", .04)]
+           ("followup", .05), ("smalltalk", .03), ("task", .04), ("conflict", .08)]
+    if args.only:
+        mix = [(args.only, 1.0)]
     keys = list(FACTS)
     weights = [max(1, min(len(by_key[k]), 400)) for k in keys]
     cursor = {k: 0 for k in keys}
@@ -373,6 +445,14 @@ def main():
                     return None
                 cf = alts[0]
             return b.fact(t, key, v, foreign=kind == "foreign", counterfactual=cf)
+        if kind == "conflict":
+            key = rng.choices(keys, weights)[0]
+            got = take(key, want_eval)
+            if not got:
+                return None
+            t, v = got
+            alt = alt_value(rng, v, FACTS[key][3], values[key])
+            return b.conflict(t, key, v, alt, rng.choice(OTHER_PACKS), ask_which=rng.random() < 0.3) if alt else None
         if kind == "overview":
             pool = people if rng.random() < 0.5 else things
             t = pool.pop() if pool else None
