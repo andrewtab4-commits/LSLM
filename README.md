@@ -39,6 +39,11 @@ the knowledge packs — it answers 70% correctly, beating a 600M baseline (1%) a
 (56%). The earlier beta (Granite + adapter) raised correct answers from 72% to 92% on 150 held-out
 questions; LSLM 1 keeps the same app and packs, with its own model.
 
+### Support
+
+LSLM is funded by one person out of pocket. If you find it useful, you can help fund the next
+versions (LSLM 2 and LSLM 3 need rented GPUs): **[lslm.netlify.app](https://lslm.netlify.app)**.
+
 ## Install
 
 You need [git](https://git-scm.com/downloads) and about 4 GB of free space.
