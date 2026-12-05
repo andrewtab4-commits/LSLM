@@ -195,6 +195,8 @@ def install_model(cfg):
 
 # ------------------------------------------------------------------------------------------- adapter
 def install_adapter(cfg):
+    if not cfg.get("url") or not cfg.get("file"):
+        return None  # no adapter for this model
     dest = os.path.join(ROOT, cfg["file"])
     if os.path.exists(dest):
         say(f"LSLM adapter: already here ({cfg['file']})")

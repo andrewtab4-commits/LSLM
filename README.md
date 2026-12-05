@@ -27,16 +27,17 @@ of guessing. Change the pack and the answers change with it: the model trusts th
 
 | Version | Model | State |
 |---|---|---|
-| **LSLM beta** (this release) | IBM Granite 4.2 3B (Apache 2.0), fine-tuned with the LSLM adapter ([NoMusic/LSLM-beta](https://huggingface.co/NoMusic/LSLM-beta)) | works now |
-| **LSLM 1** | LSLM's own model, ~250M parameters, trained from scratch to read, reason and answer from the text it is given, not to memorize facts | in development |
+| LSLM beta | IBM Granite 4.2 3B (Apache 2.0), fine-tuned with the LSLM adapter ([NoMusic/LSLM-beta](https://huggingface.co/NoMusic/LSLM-beta)) | works now |
+| **LSLM 1** | LSLM's own model, ~253M parameters, trained from scratch to read, reason and answer from the text it is given, not to memorize facts ([NoMusic/LSLM-1](https://huggingface.co/NoMusic/LSLM-1)) | **this release** |
 | **LSLM 2** | own model, ~500M parameters | next |
 | **LSLM 3** | own model, ~1B parameters | later: needs far more compute, so it will depend on funding and donations |
 | **LSLM 4** | own model, ~3B parameters, many languages | the long-term goal |
 
-The adapter teaches Granite the LSLM rules: search first, answer only from the passages, cite every fact,
-say plainly when the packs have nothing, always answer in English. On 150 held-out test questions it
-raised correct answers from **72% to 92%**. LSLM's own model will replace Granite; the app and the
-knowledge packs stay the same.
+LSLM 1 replaces the Granite beta: a ~253M model trained from scratch for this exact task. Alone it
+memorizes almost nothing (0% on held-out facts); inside LSLM's environment — with the search tool and
+the knowledge packs — it answers 70% correctly, beating a 600M baseline (1%) and a 321M baseline
+(56%). The earlier beta (Granite + adapter) raised correct answers from 72% to 92% on 150 held-out
+questions; LSLM 1 keeps the same app and packs, with its own model.
 
 ## Install
 
@@ -53,7 +54,7 @@ cd LSLM
 Windows: `git clone https://github.com/andrewtab4-commits/LSLM.git`, then double-click `install.bat` in the LSLM folder.
 
 The installer asks before each download and shows its size: [uv](https://docs.astral.sh/uv/) (sets up Python),
-llama.cpp (runs the model), the model (~2.1 GB), the LSLM adapter and the Simple English Wikipedia pack
+llama.cpp (runs the model), the model (~270 MB) and the Simple English Wikipedia pack
 (built on your computer from the Wikipedia dump). Then it puts an LSLM icon on your desktop.
 If it stops (no internet, Ctrl+C), run it again: it continues where it left off.
 `--yes` answers every question, `--cpu` installs llama.cpp without GPU support.
@@ -81,7 +82,7 @@ model ──► answer with [1][2] citations ──► web page (sources open th
 uv sync
 uv run python run.py
 ```
-Opens http://127.0.0.1:8765. Needs `models/granite-4.2-3b-Q4_K_M.gguf`, a `llama-server` binary
+Opens http://127.0.0.1:8765. Needs `models/lslm1-Q8_0.gguf`, a `llama-server` binary
 (in `tools/llama.cpp/bin/…` or on PATH) and at least one pack in `packs/`.
 
 Desktop icon (macOS, Windows, Linux):
@@ -113,12 +114,13 @@ Wikipedia text is CC BY-SA 4.0; every answer links to the article it came from.
 
 | | |
 |---|---|
+| Chat (LSLM 1 Q8_0, llama.cpp, Metal) | ~360 tokens/s |
 | Chat (Granite 3B Q4_K_M, llama.cpp, Metal) | ~37–41 tokens/s, answers in 2–10 s |
 | Search in Simple English Wikipedia (264k articles, 721k passages) | 1–20 ms |
 | Pack build from the dump | ~2 min |
-| LoRA fine-tuning (PyTorch, MPS, bf16, rank 16, 1024 tokens) | 80 tokens/s, 10.6 GB |
-| Trusts an altered pack over its own memory | 3 / 3 |
-| LSLM adapter, 150 held-out questions: correct answers, base → tuned | 72% → 92% |
+| Trusts an altered pack over its own memory | 90% |
+| LSLM 1 in its environment, 298 held-out questions | 70% correct |
+| LSLM adapter (beta), 150 held-out questions: correct answers, base → tuned | 72% → 92% |
 
 ## Training (for developers)
 
@@ -132,4 +134,4 @@ The training tools need PyTorch and are kept apart from the app: `uv run --group
 ## Licence
 
 LSLM's code is released under the Apache License 2.0 (see `LICENSE`).
-Granite 4.2 3B is © IBM, Apache 2.0. llama.cpp is MIT. Wikipedia text is CC BY-SA 4.0.
+LSLM 1 weights are Apache 2.0. llama.cpp is MIT. Wikipedia text is CC BY-SA 4.0.
