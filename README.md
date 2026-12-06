@@ -50,8 +50,10 @@ weights**, and that changes what a model can be for everyone:
 LSLM 1 replaces the Granite beta: a ~253M model trained from scratch for this exact task. Alone it
 memorizes almost nothing (0% on held-out facts); inside LSLM's environment — with the search tool and
 the knowledge packs — it answers 70% correctly, beating a 600M baseline (1%) and a 321M baseline
-(56%). The earlier beta (Granite + adapter) raised correct answers from 72% to 92% on 150 held-out
-questions; LSLM 1 keeps the same app and packs, with its own model.
+(56%). One comparison makes the idea clearest: **LSLM 1 (253M) *with* its packs scores 70%, while
+a 1.7B model *without* packs scores 48%** — a model 6.7× smaller, given the packs, outdoes a much
+larger model relying on memory alone. The earlier beta (Granite + adapter) raised correct answers
+from 72% to 92% on 150 held-out questions; LSLM 1 keeps the same app and packs, with its own model.
 
 ### Support
 
