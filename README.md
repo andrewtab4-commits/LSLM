@@ -23,6 +23,20 @@ of guessing. Change the pack and the answers change with it: the model trusts th
 * **Small and local.** Runs offline on an ordinary laptop. Packs are searched on disk,
   so even large ones barely use memory (the whole app needs about 3 GB of RAM).
 
+### Who this is for
+
+The idea is bigger than "swappable knowledge packs". It means the model's knowledge is **not in its
+weights**, and that changes what a model can be for everyone:
+
+* **For business** — the model's knowledge never goes stale. Update the pack (new market data, new
+  policies, new docs), not the model. No retraining, no waiting.
+* **For everyday users** — one small model can become anything: swap the pack and the same weights
+  become an encyclopedia, a medical reference, a coding assistant or your own notes.
+* **For AI labs** — no more endless research into *what to bake into the weights and what to leave
+  out*. Separate the two cleanly: skills in the weights, knowledge in the packs.
+* **For hardware** — because the weights stay small while the knowledge lives on disk, the same set
+  of skills and knowledge needs **far less RAM/VRAM** than an equivalent model that memorizes it all.
+
 ### Status and roadmap
 
 | Version | Model | State |
