@@ -58,6 +58,11 @@ a 1.7B model *without* packs scores 48%** — a model 6.7× smaller, given the p
 larger model relying on memory alone. The earlier beta (Granite + adapter) raised correct answers
 from 72% to 92% on 150 held-out questions; LSLM 1 keeps the same app and packs, with its own model.
 
+The closest published work is **KLLMs** (arXiv:2607.12831) — "knowledgeless" models pretrained with
+named entities anonymized. The difference: KLLMs remove knowledge by anonymizing entities and offer
+no runtime way to put it back; LSLM removes it behaviorally (counterfactuals + grounding filter) and
+puts it back through **swappable packs**, which is the whole point.
+
 ### Support
 
 LSLM is funded by one person out of pocket. If you find it useful, you can help fund the next
