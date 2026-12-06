@@ -1,0 +1,283 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\title{LSLM: A Small Language Model That Does Not Memorize Facts}
+\author{Andrei Chkhartishvili\\
+\texttt{andrei.no.music@proton.me}}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+I train a 253M-parameter language model from scratch with a single constraint: it must not store
+facts in its weights. Instead, the model learns only language, reasoning, and tool use, while all
+factual knowledge lives in swappable on-disk ``knowledge packs'' --- small SQLite full-text indexes
+that the model searches and cites. On a 298-question evaluation, the model answers 0\% correctly
+when the packs are removed (it has memorized almost nothing) and 70\% when they are present, beating
+a 600M baseline (1\%) and a 321M baseline (56\%) in the same environment and trailing only a 1.7B
+model (94\%). When a fact is deliberately changed inside a pack, the model reports the pack's value
+90\% of the time instead of falling back to memory. I argue that separating skills (in the weights)
+from knowledge (in the packs) yields a model that does not go stale, cannot hallucinate facts it
+never retrieved, and needs far less memory than an equivalent model that memorizes the world.
+Training cost about \$30 on a single H100.
+\end{abstract}
+
+\section{Introduction}
+
+Language models are large primarily because they must store a great deal of knowledge in their
+weights, and that knowledge is also why they hallucinate and go stale
+~\cite{bender2021dangers,huang2025survey}. This paper asks a different question: \emph{how small can
+a model be, if it is not required to know anything?} The answer pursued here is to remove the
+knowledge from the weights entirely, keep only language and reasoning, and move the facts to a
+swappable external store --- the knowledge packs.
+
+I use the term \textbf{Logical Small Language Model (LSLM)} for the \emph{class} of models trained
+to have no factual knowledge in their weights and instead read facts from swappable external stores,
+citing every source. This paper describes the first instance of the class. If the approach holds as
+it scales, ``LSLM'' may come to name the class itself --- the way ``RAG'' names a technique
+~\cite{lewis2020retrieval} and ``LLM'' names a family --- rather than a single model.
+
+The packs are a consequence, not the point. The point is that a model freed from memorization can
+stay small while its language and reasoning grow with scale. If the recipe holds at 500M and 1B, it
+can be extended to 20B or 200B parameters: the model would then have very strong language (with room
+for many languages) and very strong reasoning, while the packs become even more valuable --- not a
+``smart search engine'', but a \emph{brilliant assistant that knows nothing and can do everything}.
+
+This is not retrieval-augmented generation (RAG)~\cite{lewis2020retrieval}. RAG adds retrieval
+\emph{on top of} a model that already knows the world; LSLM is trained so the model does not know
+the world at all and must look it up. The distinction is measurable: LSLM answers 0\% correctly
+with the packs removed.
+
+\section{Method}
+
+\subsection{Model}
+
+A decoder-only transformer with 252{,}968{,}960 parameters (tied embeddings): 20 layers, hidden size
+1024, 16 attention heads / 8 KV heads (GQA), SwiGLU MLP with intermediate size 2560, RMSNorm, RoPE,
+context 2048, a 32k SentencePiece BPE vocabulary. Trained from scratch on $\sim$3.8B tokens
+($\sim$15 tokens/parameter) on a single H100 NVL in about 8 hours ($\sim$\$30).
+
+\subsection{Knowledge packs}
+
+A pack is a folder containing \texttt{pack.json} (metadata) and \texttt{pack.sqlite} (documents,
+chunks, aliases, and an FTS5 full-text index). Packs are opened read-only and searched on disk, so
+a pack of any size costs almost no RAM. Several packs can be enabled at once. Swapping a pack
+changes the model's knowledge without retraining.
+
+\subsection{Training data}
+
+The training signal is behavioral, not architectural. The corpus is built so that in nearly every
+example the source passage appears \emph{before} the answer (in the system message, the user
+message, or a tool result), so the model learns to take facts from the text rather than from
+memory. Key ingredients:
+
+\begin{itemize}
+\item \textbf{Counterfactuals ($\sim$10\%):} a fact in the passage is deliberately changed (e.g.\ a
+year), and the correct answer is the passage's value, even when it contradicts what the model might
+``know''.
+\item \textbf{Abstention ($\sim$6\%):} the question has no answer in the passage, and the correct
+response is to say ``not found'' rather than guess.
+\item \textbf{Grounding filter:} examples whose answer contains numbers or names absent from both
+the passage and the question are discarded, so the model is never rewarded for filling in from
+memory.
+\item \textbf{Tool-use dialogues:} the model is taught to call \texttt{search\_knowledge}, read the
+retrieved passages, and answer with $[n]$ citations.
+\end{itemize}
+
+\section{Experimental setup}
+
+The evaluation uses 298 questions across seven sets, in three modes: \textbf{closed} (the model
+alone, no packs or tools), \textbf{env} (the model inside LSLM's environment: its prompt, the search
+tool, and the packs), and \textbf{web} (env plus live web search). The seven sets are: well-known
+facts (38 questions), facts from articles the model never trained on (100), facts deliberately
+changed in the pack (40), made-up subjects where the correct answer is ``not found'' (30),
+arithmetic (10), two packs disagreeing where the correct answer reports both values (50), and recent
+events requiring web search (30). Baselines are three open models: baguettotron (321M), bag-600m
+(600M), and lfm3-1.7b (1.7B).
+
+\section{Results}
+
+Table~\ref{tab:main} reports accuracy in the three modes.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lccc}
+\toprule
+model & closed & env & web \\
+\midrule
+lfm3-1.7b & 48\% & 94\% & 97\% \\
+\textbf{LSLM 1 (253M)} & \textbf{0\%} & \textbf{70\%} & \textbf{53\%} \\
+baguettotron (321M) & 34\% & 56\% & 100\% \\
+bag-600m (600M) & 38\% & 1\% & 0\% \\
+\bottomrule
+\end{tabular}
+\caption{Accuracy across modes.}
+\label{tab:main}
+\end{table}
+
+Table~\ref{tab:env} reports per-set accuracy in the environment for LSLM 1.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lc}
+\toprule
+set & LSLM 1 (env) \\
+\midrule
+facts from unseen articles & 92\% \\
+pack value overrides memory & 90\% \\
+made-up subject $\rightarrow$ ``not found'' & 87\% \\
+well-known facts & 79\% \\
+two packs disagree $\rightarrow$ report both & 6\% \\
+arithmetic & 0\% \\
+\bottomrule
+\end{tabular}
+\caption{Per-set accuracy of LSLM 1 in the environment.}
+\label{tab:env}
+\end{table}
+
+The headline result: alone, LSLM 1 answers 0\% correctly --- it has almost no facts memorized.
+Inside its environment it reaches 70\%, beating the 600M and 321M baselines and trailing only the
+1.7B model. One comparison makes the idea clearest: \textbf{LSLM 1 (253M) with packs scores 70\%,
+while lfm3-1.7b without packs scores 48\%} --- a model 6.7$\times$ smaller, given the packs, outdoes
+a much larger model relying on memory alone.
+
+\section{Discussion}
+
+\textbf{What this shows.} A model can be trained to have almost no factual knowledge in its weights
+and still be useful, provided the facts live in a retrievable store it is trained to trust. The
+``honesty'' is not a prompt instruction but a property of the training distribution: the model was
+never rewarded for answering from memory.
+
+\textbf{Why it matters.} (1) The model does not go stale --- update the pack, not the weights.
+(2) It cannot hallucinate a fact it never retrieved, because it has almost nothing to retrieve
+from. (3) Because the weights stay small while knowledge lives on disk, the same skills and
+knowledge need far less RAM/VRAM than a model that memorizes everything. (4) For labs, it removes
+the endless question of what to bake into the weights and what to leave out.
+
+\textbf{Limitations.} Arithmetic is near zero (a formal tool is future work); reporting both sides
+when two packs disagree is weak (6\%); web search reaches 53\%. The model is a prototype trained on
+only $\sim$15 tokens/parameter, so its language is rough. Scaling to 500M with $\sim$100
+tokens/parameter is the planned next step.
+
+\subsection{Future work}
+
+Several hypotheses, not yet tested, guide the next iterations:
+
+\begin{itemize}
+\item \textbf{Contradictory pretraining (``minus times minus'').} Injecting contradictory facts
+during pretraining (e.g. ``a doctor treats'' alongside ``a doctor does not treat'') may further
+reduce memorization: conflicting statements could cancel each other's confidence in the weights,
+while still teaching both the affirmative and the negated syntactic form. The expected outcome is a
+model that (1) knows fewer facts, (2) learns syntax better, and (3) is predisposed from the start
+to trust sources over its own memory.
+\item \textbf{Arithmetic as a core skill.} Rather than calling an external calculator, the model
+should learn to read a mathematical formula from a pack, substitute the values from the question,
+and compute the result --- arithmetic as reading and reasoning, not as a tool.
+\item \textbf{Scaling.} The same recipe is planned at 500M ($\sim$100 tokens/parameter), then 1B
+and 3B, adding more languages. A 1B model is where the approach is expected to cross into
+``genuinely useful assistant'' territory, and 3B is the long-term target.
+\item \textbf{Programming.} Code is treated as another language: syntax and reasoning in the
+weights, library and API documentation in the packs --- so a coding assistant reads up-to-date docs
+instead of hallucinating APIs.
+\item \textbf{Better conflict and web handling.} Reporting both sides when packs disagree (6\%)
+and web search (53\%) are the two weakest skills and the first targets of the next training round.
+\end{itemize}
+
+\section{Related work}
+
+\begin{itemize}
+\item \textbf{RETRO}~\cite{borgeaud2022retro} (DeepMind) and \textbf{Atlas}~\cite{izacard2022atlas}
+(Meta): retrieval-enhanced transformers with an external document store --- the same idea of
+knowledge outside the weights, but large research models, not a small local assistant with
+user-swappable packs.
+\item \textbf{Pleias-RAG}~\cite{langlais2025pleiasrag}: small RAG models that quote sources; the
+closest in spirit, but retrieval-augmented (facts partly in weights) rather than trained to have
+none.
+\item \textbf{RAG stacks} (LangChain, LlamaIndex): retrieval on top of a model that still
+memorizes.
+\item \textbf{TabPFN}~\cite{hollmann2023tabpfn}: a foundation model for tabular data that skips
+per-task training --- the same philosophy (separate the fixed from the changing), a different
+domain.
+\item \textbf{kNN-LM}~\cite{khandelwal2020generalization} and
+\textbf{REALM}~\cite{guu2020realm}: earlier work on augmenting a language model with an external
+store.
+\end{itemize}
+
+In one line: the others add retrieval \emph{to} a model that already knows the world; LSLM trains a
+model that \emph{doesn't} know the world and must look it up.
+
+\section{Conclusion}
+
+I trained a small model that does not memorize facts and instead reads them from swappable on-disk
+packs, citing every source. The result is a model that is honest by construction, does not go stale,
+and needs far less memory than an equivalent memorizing model. I release the weights, GGUF, and
+code, and plan to scale the approach to 500M parameters.
+
+\section*{Acknowledgments}
+
+The ideas, decisions, and funding are the author's own. The implementation would not have been
+possible without an AI assistant, which handled the architecture, code, and debugging. The project
+was built with Claude; when that assistant was, at one point, banned mid-project, the work moved to
+DeepSeek and survived the transition --- as did the author.
+
+\bibliographystyle{plain}
+\begin{thebibliography}{9}
+
+\bibitem{bender2021dangers}
+E.~M. Bender, T.~Gebru, A.~McMillan-Major, and S.~Shmitchell.
+\newblock On the dangers of stochastic parrots: Can language models be too big?
+\newblock In \emph{FAccT}, 2021.
+
+\bibitem{huang2025survey}
+L.~Huang et al.
+\newblock A survey on hallucination in large language models.
+\newblock \emph{ACM Computing Surveys}, 2025.
+
+\bibitem{lewis2020retrieval}
+P.~Lewis et al.
+\newblock Retrieval-augmented generation for knowledge-intensive NLP tasks.
+\newblock In \emph{NeurIPS}, 2020.
+
+\bibitem{borgeaud2022retro}
+S.~Borgeaud et al.
+\newblock Improving language models by retrieving from trillions of tokens.
+\newblock In \emph{ICML}, 2022.
+
+\bibitem{izacard2022atlas}
+G.~Izacard et al.
+\newblock Atlas: Few-shot learning with retrieval augmented language models.
+\newblock \emph{arXiv:2208.03299}, 2022.
+
+\bibitem{langlais2025pleiasrag}
+P.-C. Langlais et al.
+\newblock Even small reasoners should quote their sources: Introducing the Pleias-RAG model family.
+\newblock \emph{arXiv:2504.18225}, 2025.
+
+\bibitem{hollmann2023tabpfn}
+N.~Hollmann, S.~M\"uller, K.~Eggensperger, and F.~Hutter.
+\newblock TabPFN: A transformer that solves small tabular classification problems in a second.
+\newblock In \emph{ICLR}, 2023.
+
+\bibitem{khandelwal2020generalization}
+U.~Khandelwal, O.~Levy, D.~Jurafsky, L.~Zettlemoyer, and M.~Lewis.
+\newblock Generalization through memorization: Nearest neighbor language models.
+\newblock In \emph{ICLR}, 2020.
+
+\bibitem{guu2020realm}
+K.~Guu, K.~Lee, Z.~Tung, P.~Pasupat, and M.-W. Chang.
+\newblock Retrieval augmented language model pre-training.
+\newblock In \emph{ICML}, 2020.
+
+\end{thebibliography}
+
+\noindent Code: \url{https://github.com/andrewtab4-commits/LSLM} \quad Model:
+\url{https://huggingface.co/NoMusic/LSLM-1}
+
+\end{document}

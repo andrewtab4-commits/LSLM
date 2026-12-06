@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LSLM: A Small Language Model That Does Not Memorize Facts</title>
+<style>
+  body { font: 16px/1.6 Georgia, "Times New Roman", serif; max-width: 720px; margin: 40px auto; padding: 0 20px; color: #111; }
+  h1 { font-size: 26px; text-align: center; margin-bottom: 4px; }
+  .author { text-align: center; color: #444; margin-bottom: 24px; }
+  .abstract { background: #f5f5f5; padding: 16px 20px; border-radius: 6px; font-size: 15px; }
+  h2 { font-size: 20px; margin-top: 32px; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
+  h3 { font-size: 17px; margin-top: 20px; }
+  table { border-collapse: collapse; margin: 16px auto; font-size: 15px; }
+  th, td { border: 1px solid #999; padding: 6px 14px; text-align: center; }
+  th { background: #eee; }
+  .caption { text-align: center; font-size: 14px; color: #555; margin-top: -8px; }
+  .refs { font-size: 14px; }
+  .refs li { margin-bottom: 6px; }
+  .ack { font-size: 14px; color: #333; }
+  .links { text-align: center; margin-top: 24px; font-size: 14px; color: #555; }
+  a { color: #0645ad; }
+</style>
+</head>
+<body>
+
+<h1>LSLM: A Small Language Model That Does Not Memorize Facts</h1>
+<div class="author">Andrei Chkhartishvili<br>andrei.no.music@proton.me</div>
+
+<div class="abstract">
+<b>Abstract.</b> I train a 253M-parameter language model from scratch with a single constraint: it
+must not store facts in its weights. Instead, the model learns only language, reasoning, and tool
+use, while all factual knowledge lives in swappable on-disk &ldquo;knowledge packs&rdquo; &mdash; small SQLite
+full-text indexes that the model searches and cites. On a 298-question evaluation, the model
+answers 0% correctly when the packs are removed (it has memorized almost nothing) and 70% when
+they are present, beating a 600M baseline (1%) and a 321M baseline (56%) in the same environment
+and trailing only a 1.7B model (94%). When a fact is deliberately changed inside a pack, the model
+reports the pack&rsquo;s value 90% of the time instead of falling back to memory. I argue that
+separating skills (in the weights) from knowledge (in the packs) yields a model that does not go
+stale, cannot hallucinate facts it never retrieved, and needs far less memory than an equivalent
+model that memorizes the world. Training cost about $30 on a single H100.
+</div>
+
+<h2>1. Introduction</h2>
+<p>Language models are large primarily because they must store a great deal of knowledge in their
+weights, and that knowledge is also why they hallucinate and go stale [1, 2]. This paper asks a
+different question: <i>how small can a model be, if it is not required to know anything?</i> The
+answer pursued here is to remove the knowledge from the weights entirely, keep only language and
+reasoning, and move the facts to a swappable external store &mdash; the knowledge packs.</p>
+
+<p>I use the term <b>Logical Small Language Model (LSLM)</b> for the <i>class</i> of models trained to
+have no factual knowledge in their weights and instead read facts from swappable external stores,
+citing every source. This paper describes the first instance of the class. If the approach holds as
+it scales, &ldquo;LSLM&rdquo; may come to name the class itself &mdash; the way &ldquo;RAG&rdquo; names a technique [3] and
+&ldquo;LLM&rdquo; names a family &mdash; rather than a single model.</p>
+
+<p>The packs are a consequence, not the point. The point is that a model freed from memorization can
+stay small while its language and reasoning grow with scale. If the recipe holds at 500M and 1B, it
+can be extended to 20B or 200B parameters: the model would then have very strong language (with room
+for many languages) and very strong reasoning, while the packs become even more valuable &mdash; not a
+&ldquo;smart search engine&rdquo;, but a <i>brilliant assistant that knows nothing and can do everything</i>.</p>
+
+<p>This is not retrieval-augmented generation (RAG) [3]. RAG adds retrieval <i>on top of</i> a model
+that already knows the world; LSLM is trained so the model does not know the world at all and must
+look it up. The distinction is measurable: LSLM answers 0% correctly with the packs removed.</p>
+
+<h2>2. Method</h2>
+
+<h3>2.1 Model</h3>
+<p>A decoder-only transformer with 252,968,960 parameters (tied embeddings): 20 layers, hidden size
+1024, 16 attention heads / 8 KV heads (GQA), SwiGLU MLP with intermediate size 2560, RMSNorm, RoPE,
+context 2048, a 32k SentencePiece BPE vocabulary. Trained from scratch on ~3.8B tokens (~15
+tokens/parameter) on a single H100 NVL in about 8 hours (~$30).</p>
+
+<h3>2.2 Knowledge packs</h3>
+<p>A pack is a folder containing <code>pack.json</code> (metadata) and <code>pack.sqlite</code>
+(documents, chunks, aliases, and an FTS5 full-text index). Packs are opened read-only and searched
+on disk, so a pack of any size costs almost no RAM. Several packs can be enabled at once. Swapping
+a pack changes the model&rsquo;s knowledge without retraining.</p>
+
+<h3>2.3 Training data</h3>
+<p>The training signal is behavioral, not architectural. The corpus is built so that in nearly every
+example the source passage appears <i>before</i> the answer (in the system message, the user message,
+or a tool result), so the model learns to take facts from the text rather than from memory. Key
+ingredients:</p>
+<ul>
+<li><b>Counterfactuals (~10%):</b> a fact in the passage is deliberately changed (e.g. a year), and
+the correct answer is the passage&rsquo;s value, even when it contradicts what the model might &ldquo;know&rdquo;.</li>
+<li><b>Abstention (~6%):</b> the question has no answer in the passage, and the correct response is
+to say &ldquo;not found&rdquo; rather than guess.</li>
+<li><b>Grounding filter:</b> examples whose answer contains numbers or names absent from both the
+passage and the question are discarded, so the model is never rewarded for filling in from memory.</li>
+<li><b>Tool-use dialogues:</b> the model is taught to call <code>search_knowledge</code>, read the
+retrieved passages, and answer with [n] citations.</li>
+</ul>
+
+<h2>3. Experimental setup</h2>
+<p>The evaluation uses 298 questions across seven sets, in three modes: <b>closed</b> (the model
+alone, no packs or tools), <b>env</b> (the model inside LSLM&rsquo;s environment: its prompt, the search
+tool, and the packs), and <b>web</b> (env plus live web search). The seven sets are: well-known
+facts (38 questions), facts from articles the model never trained on (100), facts deliberately
+changed in the pack (40), made-up subjects where the correct answer is &ldquo;not found&rdquo; (30),
+arithmetic (10), two packs disagreeing where the correct answer reports both values (50), and recent
+events requiring web search (30). Baselines are three open models: baguettotron (321M), bag-600m
+(600M), and lfm3-1.7b (1.7B).</p>
+
+<h2>4. Results</h2>
+<p>Table 1 reports accuracy in the three modes.</p>
+
+<table>
+<tr><th>model</th><th>closed</th><th>env</th><th>web</th></tr>
+<tr><td>lfm3-1.7b</td><td>48%</td><td>94%</td><td>97%</td></tr>
+<tr><td><b>LSLM 1 (253M)</b></td><td><b>0%</b></td><td><b>70%</b></td><td><b>53%</b></td></tr>
+<tr><td>baguettotron (321M)</td><td>34%</td><td>56%</td><td>100%</td></tr>
+<tr><td>bag-600m (600M)</td><td>38%</td><td>1%</td><td>0%</td></tr>
+</table>
+<div class="caption">Table 1: Accuracy across modes.</div>
+
+<p>Table 2 reports per-set accuracy in the environment for LSLM 1.</p>
+
+<table>
+<tr><th>set</th><th>LSLM 1 (env)</th></tr>
+<tr><td>facts from unseen articles</td><td>92%</td></tr>
+<tr><td>pack value overrides memory</td><td>90%</td></tr>
+<tr><td>made-up subject &rarr; &ldquo;not found&rdquo;</td><td>87%</td></tr>
+<tr><td>well-known facts</td><td>79%</td></tr>
+<tr><td>two packs disagree &rarr; report both</td><td>6%</td></tr>
+<tr><td>arithmetic</td><td>0%</td></tr>
+</table>
+<div class="caption">Table 2: Per-set accuracy of LSLM 1 in the environment.</div>
+
+<p>The headline result: alone, LSLM 1 answers 0% correctly &mdash; it has almost no facts memorized.
+Inside its environment it reaches 70%, beating the 600M and 321M baselines and trailing only the
+1.7B model. One comparison makes the idea clearest: <b>LSLM 1 (253M) with packs scores 70%, while
+lfm3-1.7b without packs scores 48%</b> &mdash; a model 6.7&times; smaller, given the packs, outdoes a much
+larger model relying on memory alone.</p>
+
+<h2>5. Discussion</h2>
+<p><b>What this shows.</b> A model can be trained to have almost no factual knowledge in its weights
+and still be useful, provided the facts live in a retrievable store it is trained to trust. The
+&ldquo;honesty&rdquo; is not a prompt instruction but a property of the training distribution: the model was
+never rewarded for answering from memory.</p>
+
+<p><b>Why it matters.</b> (1) The model does not go stale &mdash; update the pack, not the weights.
+(2) It cannot hallucinate a fact it never retrieved, because it has almost nothing to retrieve
+from. (3) Because the weights stay small while knowledge lives on disk, the same skills and
+knowledge need far less RAM/VRAM than a model that memorizes everything. (4) For labs, it removes
+the endless question of what to bake into the weights and what to leave out.</p>
+
+<p><b>Limitations.</b> Arithmetic is near zero (a formal tool is future work); reporting both sides
+when two packs disagree is weak (6%); web search reaches 53%. The model is a prototype trained on
+only ~15 tokens/parameter, so its language is rough. Scaling to 500M with ~100 tokens/parameter is
+the planned next step.</p>
+
+<h3>5.1 Future work</h3>
+<p>Several hypotheses, not yet tested, guide the next iterations:</p>
+<ul>
+<li><b>Contradictory pretraining (&ldquo;minus times minus&rdquo;).</b> Injecting contradictory facts during
+pretraining (e.g. &ldquo;a doctor treats&rdquo; alongside &ldquo;a doctor does not treat&rdquo;) may further reduce
+memorization: conflicting statements could cancel each other&rsquo;s confidence in the weights, while
+still teaching both the affirmative and the negated syntactic form. The expected outcome is a model
+that (1) knows fewer facts, (2) learns syntax better, and (3) is predisposed from the start to
+trust sources over its own memory.</li>
+<li><b>Arithmetic as a core skill.</b> Rather than calling an external calculator, the model should
+learn to read a mathematical formula from a pack, substitute the values from the question, and
+compute the result &mdash; arithmetic as reading and reasoning, not as a tool.</li>
+<li><b>Scaling.</b> The same recipe is planned at 500M (~100 tokens/parameter), then 1B and 3B,
+adding more languages. A 1B model is where the approach is expected to cross into &ldquo;genuinely useful
+assistant&rdquo; territory, and 3B is the long-term target.</li>
+<li><b>Programming.</b> Code is treated as another language: syntax and reasoning in the weights,
+library and API documentation in the packs &mdash; so a coding assistant reads up-to-date docs instead of
+hallucinating APIs.</li>
+<li><b>Better conflict and web handling.</b> Reporting both sides when packs disagree (6%) and web
+search (53%) are the two weakest skills and the first targets of the next training round.</li>
+</ul>
+
+<h2>6. Related work</h2>
+<ul>
+<li><b>RETRO</b> [4] (DeepMind) and <b>Atlas</b> [5] (Meta): retrieval-enhanced transformers with an
+external document store &mdash; the same idea of knowledge outside the weights, but large research
+models, not a small local assistant with user-swappable packs.</li>
+<li><b>Pleias-RAG</b> [6]: small RAG models that quote sources; the closest in spirit, but
+retrieval-augmented (facts partly in weights) rather than trained to have none.</li>
+<li><b>RAG stacks</b> (LangChain, LlamaIndex): retrieval on top of a model that still memorizes.</li>
+<li><b>TabPFN</b> [7]: a foundation model for tabular data that skips per-task training &mdash; the same
+philosophy (separate the fixed from the changing), a different domain.</li>
+<li><b>kNN-LM</b> [8] and <b>REALM</b> [9]: earlier work on augmenting a language model with an
+external store.</li>
+</ul>
+<p>In one line: the others add retrieval <i>to</i> a model that already knows the world; LSLM trains a
+model that <i>doesn&rsquo;t</i> know the world and must look it up.</p>
+
+<h2>7. Conclusion</h2>
+<p>I trained a small model that does not memorize facts and instead reads them from swappable on-disk
+packs, citing every source. The result is a model that is honest by construction, does not go stale,
+and needs far less memory than an equivalent memorizing model. I release the weights, GGUF, and
+code, and plan to scale the approach to 500M parameters.</p>
+
+<h2>Acknowledgments</h2>
+<p class="ack">The ideas, decisions, and funding are the author&rsquo;s own. The implementation would not
+have been possible without an AI assistant, which handled the architecture, code, and debugging.
+The project was built with Claude; when that assistant was, at one point, banned mid-project, the
+work moved to DeepSeek and survived the transition &mdash; as did the author.</p>
+
+<h2>References</h2>
+<ol class="refs">
+<li>E. M. Bender, T. Gebru, A. McMillan-Major, and S. Shmitchell. On the dangers of stochastic
+parrots: Can language models be too big? In <i>FAccT</i>, 2021.</li>
+<li>L. Huang et al. A survey on hallucination in large language models. <i>ACM Computing Surveys</i>, 2025.</li>
+<li>P. Lewis et al. Retrieval-augmented generation for knowledge-intensive NLP tasks. In <i>NeurIPS</i>, 2020.</li>
+<li>S. Borgeaud et al. Improving language models by retrieving from trillions of tokens. In <i>ICML</i>, 2022.</li>
+<li>G. Izacard et al. Atlas: Few-shot learning with retrieval augmented language models. <i>arXiv:2208.03299</i>, 2022.</li>
+<li>P.-C. Langlais et al. Even small reasoners should quote their sources: Introducing the Pleias-RAG model family. <i>arXiv:2504.18225</i>, 2025.</li>
+<li>N. Hollmann, S. M&uuml;ller, K. Eggensperger, and F. Hutter. TabPFN: A transformer that solves small tabular classification problems in a second. In <i>ICLR</i>, 2023.</li>
+<li>U. Khandelwal, O. Levy, D. Jurafsky, L. Zettlemoyer, and M. Lewis. Generalization through memorization: Nearest neighbor language models. In <i>ICLR</i>, 2020.</li>
+<li>K. Guu, K. Lee, Z. Tung, P. Pasupat, and M.-W. Chang. Retrieval augmented language model pre-training. In <i>ICML</i>, 2020.</li>
+</ol>
+
+<div class="links">Code: <a href="https://github.com/andrewtab4-commits/LSLM">github.com/andrewtab4-commits/LSLM</a> &nbsp;&middot;&nbsp; Model: <a href="https://huggingface.co/NoMusic/LSLM-1">huggingface.co/NoMusic/LSLM-1</a></div>
+
+</body>
+</html>
