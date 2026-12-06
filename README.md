@@ -5,12 +5,15 @@
 **LSLM is a logical small language model: it reasons and talks, but looks facts up in swappable
 on-disk knowledge packs instead of memorizing them.** Runs locally on macOS, Windows and Linux.
 
-Most language models try to store the whole world in their weights. LSLM does the opposite.
-The model stays small and does only what a model is good at: understanding the question,
-reasoning about it, and answering in clear English.
+Most language models are large because they store the whole world in their weights. LSLM asks a
+different question: how small can a model be, if it is not required to know anything? The answer:
+remove the knowledge from the weights, keep only language and reasoning, and move the facts to
+**knowledge packs** — ordinary folders on your disk that you can add, swap or combine. Wikipedia
+today; a medical handbook, a survival guide or your own notes tomorrow.
 
-Facts live outside the model, in **knowledge packs**: ordinary folders on your disk that you can add,
-swap or combine. Wikipedia today; a medical handbook, a survival guide or your own notes tomorrow.
+The packs are a consequence, not the point. The point is a model freed from memorization that can
+stay small while its language and reasoning grow with scale — not a "smart search engine", but a
+brilliant assistant that knows nothing and can do everything.
 
 When a question needs a fact, LSLM searches the enabled packs, reads what it found and answers
 from it, citing a source for every claim. If the packs don't have the answer, it says so instead
