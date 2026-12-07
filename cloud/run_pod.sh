@@ -10,8 +10,8 @@ set -euo pipefail
 
 W=${W:-/workspace}
 CODE=$(cd "$(dirname "$0")/.." && pwd)
-PRICE=${PRICE:-17.53}           # $/hour of the GPU(s), for the cost estimate (8x A100 SXM)
-GPUS=${GPUS:-8}                 # number of GPUs for DDP (1 = single-GPU path)
+PRICE=${PRICE:-6.57}            # $/hour of the GPU(s), for the cost estimate (3x A100 SXM)
+GPUS=${GPUS:-3}                 # number of GPUs for DDP (1 = single-GPU path)
 SYNTH_FILES=${SYNTH_FILES:-95}  # 95 x ~107M tokens after filtering ~= 10B tokens (40 tok/param for 250M)
 FINEWEB_TOKENS=${FINEWEB_TOKENS:-5e8}
 TOKENS=${TOKENS:-10e9}
@@ -100,9 +100,9 @@ stamp "4/4 train"
 GPUS=${GPUS:-1}
 if [ "$GPUS" -gt 1 ]; then
     torchrun --nproc_per_node="$GPUS" -m v1.train --preset lslm1-250m --data "$TOK/main" --anneal "$TOK/anneal" --anneal-weight 0.08 \
-        --out "$RUN" --tokens "$TOKENS" --price "$PRICE" --max-hours "${MAX_HOURS:-6}" --ddp 2>&1 | grep -v "Warning"
+        --out "$RUN" --tokens "$TOKENS" --price "$PRICE" --max-hours "${MAX_HOURS:-12}" --ddp 2>&1 | grep -v "Warning"
 else
     python -m v1.train --preset lslm1-250m --data "$TOK/main" --anneal "$TOK/anneal" --anneal-weight 0.08 \
-        --out "$RUN" --tokens "$TOKENS" --price "$PRICE" --max-hours "${MAX_HOURS:-6}" 2>&1 | grep -v "Warning"
+        --out "$RUN" --tokens "$TOKENS" --price "$PRICE" --max-hours "${MAX_HOURS:-12}" 2>&1 | grep -v "Warning"
 fi
 stamp "training finished"
