@@ -96,5 +96,5 @@ du -sh "$TOK"
 
 stamp "4/4 train"
 python -m v1.train --preset lslm1-250m --data "$TOK/main" --anneal "$TOK/anneal" --anneal-weight 0.08 \
-    --out "$RUN" --tokens "$TOKENS" --price "$PRICE" --max-hours "${MAX_HOURS:-12.5}" 2>&1 | grep -v "Warning"
+    --out "$RUN" --tokens "$TOKENS" --price "$PRICE" --max-hours "${MAX_HOURS:-25}" 2>&1 | grep -v "Warning"
 stamp "training finished"
