@@ -101,8 +101,16 @@ tool, and the packs), and <b>web</b> (env plus live web search). The seven sets 
 facts (38 questions), facts from articles the model never trained on (100), facts deliberately
 changed in the pack (40), made-up subjects where the correct answer is &ldquo;not found&rdquo; (30),
 arithmetic (10), two packs disagreeing where the correct answer reports both values (50), and recent
-events requiring web search (30). Baselines are three open models: baguettotron (321M), bag-600m
-(600M), and lfm3-1.7b (1.7B).</p>
+events requiring web search (30). Baselines are three open models: Baguettotron (321M),
+Baguettotron-600M (600M), and lfm3-1.7b (1.7B).</p>
+
+<p>Baselines are evaluated in LSLM&rsquo;s environment unchanged. Baguettotron-600M is not trained for tool
+use and, unlike its 321M sibling (which was given its native source/think format), it mostly returns
+empty or echoed answers in the environment because it does not finish its reasoning under LSLM&rsquo;s
+search-and-cite protocol (its answers are visible in the released logs). Its near-zero env score is
+therefore <i>not a fair comparison</i> and reflects this protocol mismatch rather than a lack of
+knowledge, since it scores 38% closed. The fair baseline for the environment is its 321M sibling
+and lfm3-1.7b, both of which received their native formats.</p>
 
 <h2>4. Results</h2>
 <p>Table 1 reports accuracy in the three modes.</p>
@@ -112,7 +120,7 @@ events requiring web search (30). Baselines are three open models: baguettotron 
 <tr><td>lfm3-1.7b</td><td>48%</td><td>94%</td><td>97%</td></tr>
 <tr><td><b>LSLM 1 (253M)</b></td><td><b>0%</b></td><td><b>70%</b></td><td><b>53%</b></td></tr>
 <tr><td>baguettotron (321M)</td><td>34%</td><td>56%</td><td>100%</td></tr>
-<tr><td>bag-600m (600M)</td><td>38%</td><td>1%</td><td>0%</td></tr>
+<tr><td>Baguettotron-600M (600M)</td><td>38%</td><td>1%</td><td>0%</td></tr>
 </table>
 <div class="caption">Table 1: Accuracy across modes.</div>
 
@@ -149,8 +157,10 @@ the endless question of what to bake into the weights and what to leave out.</p>
 
 <p><b>Limitations.</b> Arithmetic is near zero (a formal tool is future work); reporting both sides
 when two packs disagree is weak (6%); web search reaches 53%. The model is a prototype trained on
-only ~15 tokens/parameter, so its language is rough. Scaling to 500M with ~100 tokens/parameter is
-the planned next step.</p>
+only ~15 tokens/parameter, so its language is rough; the 70% env score may therefore be
+<i>understated</i> &mdash; a model this small and undertrained can read the packs but answers clumsily,
+and a better-trained model of the same size might score higher. Scaling to 500M with ~100
+tokens/parameter is the planned next step.</p>
 
 <h3>5.1 Future work</h3>
 <p>Several hypotheses, not yet tested, guide the next iterations:</p>
@@ -186,6 +196,12 @@ retrieval-augmented (facts partly in weights) rather than trained to have none.<
 philosophy (separate the fixed from the changing), a different domain.</li>
 <li><b>kNN-LM</b> [8] and <b>REALM</b> [9]: earlier work on augmenting a language model with an
 external store.</li>
+<li><b>KLLMs</b> [10]: &ldquo;knowledgeless&rdquo; language models pretrained on corpora with named entities
+anonymized, so that entity-linked factual supervision is removed and the model relies on context
+instead of parametric recall. The closest work to &ldquo;training without facts&rdquo;. The difference is
+twofold: (1) KLLMs remove knowledge by anonymizing entities, whereas LSLM removes it behaviorally,
+through counterfactuals and a grounding filter; and (2) KLLMs provide no runtime mechanism to inject
+knowledge back &mdash; LSLM&rsquo;s swappable packs do exactly that, and are the point of the approach.</li>
 </ul>
 <p>In one line: the others add retrieval <i>to</i> a model that already knows the world; LSLM trains a
 model that <i>doesn&rsquo;t</i> know the world and must look it up.</p>
@@ -214,6 +230,7 @@ parrots: Can language models be too big? In <i>FAccT</i>, 2021.</li>
 <li>N. Hollmann, S. M&uuml;ller, K. Eggensperger, and F. Hutter. TabPFN: A transformer that solves small tabular classification problems in a second. In <i>ICLR</i>, 2023.</li>
 <li>U. Khandelwal, O. Levy, D. Jurafsky, L. Zettlemoyer, and M. Lewis. Generalization through memorization: Nearest neighbor language models. In <i>ICLR</i>, 2020.</li>
 <li>K. Guu, K. Lee, Z. Tung, P. Pasupat, and M.-W. Chang. Retrieval augmented language model pre-training. In <i>ICML</i>, 2020.</li>
+<li>R. Cohen, Y. Carr&eacute;, N. Lechtenb&ouml;rger, H. Droste, L. Kerschke, R. Biswas, G. de Melo, and J. Buys. Knowledgeless language models: Suppressing parametric recall for evidence-grounded language modeling. <i>arXiv:2607.12831</i>, 2026.</li>
 </ol>
 
 <div class="links">Code: <a href="https://github.com/andrewtab4-commits/LSLM">github.com/andrewtab4-commits/LSLM</a> &nbsp;&middot;&nbsp; Model: <a href="https://huggingface.co/NoMusic/LSLM-1">huggingface.co/NoMusic/LSLM-1</a></div>

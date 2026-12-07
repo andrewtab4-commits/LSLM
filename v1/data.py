@@ -243,6 +243,47 @@ def synth_docs(rows, seed, stats=None, p_cf=0.10, p_neg=0.06):
             yield out
 
 
+def contradictions(rng, n):
+    """Stage 1 ("minus times minus"): contradictory fact pairs, so the model learns syntax
+    (affirmative + negated form) without memorizing a specific fact.
+
+    Yields plain-text strings "X. Not X." — both forms side by side, so the confidence in the
+    fact cancels out while the grammar of both forms is learned.
+    """
+    subjects = ["a doctor", "a teacher", "a firefighter", "a chef", "a pilot", "a lawyer",
+                "a nurse", "a farmer", "an engineer", "a scientist"]
+    verbs = ["treat", "teach", "extinguish", "cook", "fly", "defend", "care for",
+             "grow", "build", "study"]
+    objects = ["patients", "students", "fires", "meals", "planes", "clients", "the sick",
+               "crops", "bridges", "cells"]
+
+    def third_person(v):
+        # правильное 3-е лицо ед.ч.: teach->teaches, study->studies, fly->flies, care for->cares for
+        head, _, tail = v.partition(" ")
+        if head.endswith(("ch", "sh", "s", "x", "z", "o")):
+            head += "es"
+        elif head.endswith("y") and len(head) > 1 and head[-2] not in "aeiou":
+            head = head[:-1] + "ies"
+        else:
+            head += "s"
+        return head + (" " + tail if tail else "")
+    fixed = [
+        ("The capital of France is Paris.", "The capital of France is not Paris."),
+        ("Water boils at 100 degrees Celsius.", "Water does not boil at 100 degrees Celsius."),
+        ("The sun rises in the east.", "The sun does not rise in the east."),
+        ("Cats are mammals.", "Cats are not mammals."),
+        ("The Earth orbits the Sun.", "The Earth does not orbit the Sun."),
+    ]
+    for i in range(n):
+        if i % 2 == 0:
+            s, v, o = rng.choice(subjects), rng.choice(verbs), rng.choice(objects)
+            pos = f"{s.capitalize()} {third_person(v)} {o}."
+            neg = f"{s.capitalize()} does not {v} {o}."
+        else:
+            pos, neg = fixed[i // 2 % len(fixed)]
+        yield f"{pos} {neg}"
+
+
 def tool_conversation(rec, rng=None):
     """An OpenAI-format record {messages, tools, metadata}. Skips examples that answer facts from memory."""
     meta = rec.get("metadata") or {}

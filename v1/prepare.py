@@ -13,6 +13,7 @@ import glob
 import hashlib
 import json
 import os
+import random
 import sys
 from multiprocessing import Pool
 
@@ -120,6 +121,17 @@ def job_jsonl(args):
     return write_docs(docs(), out_dir, name, val=False) + ({"unique": len(seen)},)
 
 
+def job_contradictions(args):
+    n, out_dir, seed = args
+    from v1.data import contradictions
+    rng = random.Random(seed)
+
+    def docs():
+        yield from contradictions(rng, n)
+
+    return write_docs(docs(), out_dir, "contradictions", val=False) + ({"unique": n},)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -128,6 +140,7 @@ def main():
     ap.add_argument("--fineweb-tokens", type=float, default=5e8, help="FineWeb-Edu tokens in total")
     ap.add_argument("--tools", nargs="*", default=[])
     ap.add_argument("--lslm", nargs="*", default=[])
+    ap.add_argument("--contradictions", type=int, default=0, help="number of contradictory fact pairs (stage 1)")
     mem_gb = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1e9
     ap.add_argument("--workers", type=int, default=max(1, min(os.cpu_count(), int(mem_gb // 3))),
                     help="parallel files (each SYNTH file needs ~1.6 GB of RAM)")
@@ -142,6 +155,8 @@ def main():
         jobs += [(job_fineweb, (p, main_dir, per_file)) for p in sorted(args.fineweb)]
     jobs += [(job_jsonl, (p, anneal_dir, "tools", i)) for i, p in enumerate(args.tools)]
     jobs += [(job_jsonl, (p, anneal_dir, "lslm", i)) for i, p in enumerate(args.lslm)]
+    if args.contradictions:
+        jobs += [(job_contradictions, (args.contradictions, main_dir, 1234))]
 
     totals, stats = {}, {}
     with Pool(min(args.workers, max(1, len(jobs)))) as pool:

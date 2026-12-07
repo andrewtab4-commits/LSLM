@@ -99,8 +99,16 @@ tool, and the packs), and \textbf{web} (env plus live web search). The seven set
 facts (38 questions), facts from articles the model never trained on (100), facts deliberately
 changed in the pack (40), made-up subjects where the correct answer is ``not found'' (30),
 arithmetic (10), two packs disagreeing where the correct answer reports both values (50), and recent
-events requiring web search (30). Baselines are three open models: baguettotron (321M), bag-600m
-(600M), and lfm3-1.7b (1.7B).
+events requiring web search (30). Baselines are three open models: Baguettotron (321M),
+Baguettotron-600M (600M), and lfm3-1.7b (1.7B).
+
+Baselines are evaluated in LSLM's environment unchanged. Baguettotron-600M is not trained for tool
+use and, unlike its 321M sibling (which was given its native source/think format), it mostly returns
+empty or echoed answers in the environment because it does not finish its reasoning under LSLM's
+search-and-cite protocol (its answers are visible in the released logs). Its near-zero env score is
+therefore \emph{not a fair comparison} and reflects this protocol mismatch rather than a lack of
+knowledge, since it scores 38\% closed. The fair baseline for the environment is its 321M sibling
+and lfm3-1.7b, both of which received their native formats.
 
 \section{Results}
 
@@ -115,7 +123,7 @@ model & closed & env & web \\
 lfm3-1.7b & 48\% & 94\% & 97\% \\
 \textbf{LSLM 1 (253M)} & \textbf{0\%} & \textbf{70\%} & \textbf{53\%} \\
 baguettotron (321M) & 34\% & 56\% & 100\% \\
-bag-600m (600M) & 38\% & 1\% & 0\% \\
+Baguettotron-600M (600M) & 38\% & 1\% & 0\% \\
 \bottomrule
 \end{tabular}
 \caption{Accuracy across modes.}
@@ -163,7 +171,9 @@ the endless question of what to bake into the weights and what to leave out.
 
 \textbf{Limitations.} Arithmetic is near zero (a formal tool is future work); reporting both sides
 when two packs disagree is weak (6\%); web search reaches 53\%. The model is a prototype trained on
-only $\sim$15 tokens/parameter, so its language is rough. Scaling to 500M with $\sim$100
+only $\sim$15 tokens/parameter, so its language is rough; the 70\% env score may therefore be
+\emph{understated} --- a model this small and undertrained can read the packs but answers clumsily,
+and a better-trained model of the same size might score higher. Scaling to 500M with $\sim$100
 tokens/parameter is the planned next step.
 
 \subsection{Future work}
@@ -208,6 +218,13 @@ domain.
 \item \textbf{kNN-LM}~\cite{khandelwal2020generalization} and
 \textbf{REALM}~\cite{guu2020realm}: earlier work on augmenting a language model with an external
 store.
+\item \textbf{KLLMs}~\cite{kllm}: ``knowledgeless'' language models pretrained on corpora with
+named entities anonymized, so that entity-linked factual supervision is removed and the model relies
+on context instead of parametric recall. The closest work to ``training without facts''. The
+difference is twofold: (1) KLLMs remove knowledge by anonymizing entities, whereas LSLM removes it
+behaviorally, through counterfactuals and a grounding filter; and (2) KLLMs provide no runtime
+mechanism to inject knowledge back --- LSLM's swappable packs do exactly that, and are the point of
+the approach.
 \end{itemize}
 
 In one line: the others add retrieval \emph{to} a model that already knows the world; LSLM trains a
@@ -274,6 +291,13 @@ U.~Khandelwal, O.~Levy, D.~Jurafsky, L.~Zettlemoyer, and M.~Lewis.
 K.~Guu, K.~Lee, Z.~Tung, P.~Pasupat, and M.-W. Chang.
 \newblock Retrieval augmented language model pre-training.
 \newblock In \emph{ICML}, 2020.
+
+\bibitem{kllm}
+R.~Cohen, Y.~Carr\'e, N.~Lechtenb\"orger, H.~Droste, L.~Kerschke, R.~Biswas,
+G.~de~Melo, and J.~Buys.
+\newblock Knowledgeless language models: Suppressing parametric recall for evidence-grounded
+language modeling.
+\newblock \emph{arXiv:2607.12831}, 2026.
 
 \end{thebibliography}
 

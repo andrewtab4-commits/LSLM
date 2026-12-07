@@ -11,9 +11,10 @@ set -euo pipefail
 W=${W:-/workspace}
 CODE=$(cd "$(dirname "$0")/.." && pwd)
 PRICE=${PRICE:-3.19}            # $/hour of the GPU, for the cost estimate
-SYNTH_FILES=${SYNTH_FILES:-41}  # 41 x ~107M tokens after filtering ~= 4.4B tokens
+SYNTH_FILES=${SYNTH_FILES:-95}  # 95 x ~107M tokens after filtering ~= 10B tokens (40 tok/param for 250M)
 FINEWEB_TOKENS=${FINEWEB_TOKENS:-5e8}
-TOKENS=${TOKENS:-5e9}
+TOKENS=${TOKENS:-10e9}
+CONTRADICTIONS=${CONTRADICTIONS:-200000}  # stage 1: contradictory fact pairs ("minus times minus")
 RAW=$W/raw; TOK=$W/tokens; RUN=$W/run
 HF=https://huggingface.co/datasets
 
@@ -89,7 +90,7 @@ du -sh "$RAW"
 stamp "3/4 tokenize"
 if [ ! -f "$TOK/summary.json" ]; then
     SP_THREADS=1 python -m v1.prepare --workers "${WORKERS:-14}" --out "$TOK" --synth "$RAW"/synth/*.parquet --fineweb "$RAW"/fineweb/*.parquet \
-        --fineweb-tokens "$FINEWEB_TOKENS" --tools "$RAW"/tools/*.jsonl --lslm "$RAW"/lslm/*.jsonl
+        --fineweb-tokens "$FINEWEB_TOKENS" --tools "$RAW"/tools/*.jsonl --lslm "$RAW"/lslm/*.jsonl --contradictions "$CONTRADICTIONS"
 fi
 du -sh "$TOK"
 
