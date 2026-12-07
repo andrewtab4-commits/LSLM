@@ -19,6 +19,8 @@ import time
 
 import numpy as np
 import torch
+import torch.distributed as dist
+from torch.nn.parallel import DistributedDataParallel as DDP
 
 from v1.model import LSLM, PRESETS, save_hf
 
@@ -74,15 +76,28 @@ def main():
     ap.add_argument("--price", type=float, default=0.0, help="GPU price per hour, for the cost estimate")
     ap.add_argument("--no-compile", action="store_true")
     ap.add_argument("--tokenizer", default="v1/tokenizer")
+    ap.add_argument("--ddp", action="store_true", help="use torch.distributed (launch with torchrun)")
     args = ap.parse_args()
 
+    # --- distributed setup (DDP) ---
+    ddp = args.ddp and "RANK" in os.environ
+    if ddp:
+        dist.init_process_group(backend="nccl")
+        rank = dist.get_rank()
+        world = dist.get_world_size()
+        torch.cuda.set_device(rank)
+        dev = f"cuda:{rank}"
+    else:
+        rank, world = 0, 1
+        dev = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
+    is_main = rank == 0
+
     os.makedirs(args.out, exist_ok=True)
-    dev = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
-    torch.manual_seed(1234)
-    if dev == "cuda":
+    torch.manual_seed(1234 + rank)
+    if dev.startswith("cuda"):
         torch.backends.cuda.matmul.allow_tf32 = True
         torch.backends.cudnn.allow_tf32 = True
-    amp = torch.autocast("cuda", dtype=torch.bfloat16) if dev == "cuda" else torch.autocast("cpu", enabled=False)
+    amp = torch.autocast("cuda", dtype=torch.bfloat16) if dev.startswith("cuda") else torch.autocast("cpu", enabled=False)
 
     cfg = PRESETS[args.preset]
     cfg.max_seq = max(cfg.max_seq, args.seq)
@@ -97,7 +112,7 @@ def main():
     for name, p in model.named_parameters():
         (decay if p.dim() >= 2 else no_decay).append(p)
     opt = torch.optim.AdamW([{"params": decay, "weight_decay": args.wd}, {"params": no_decay, "weight_decay": 0.0}],
-                            lr=args.lr, betas=(0.9, 0.95), eps=1e-8, fused=dev == "cuda")
+                            lr=args.lr, betas=(0.9, 0.95), eps=1e-8, fused=dev.startswith("cuda"))
 
     ckpt_path = os.path.join(args.out, "ckpt.pt")
     step = 0
@@ -106,18 +121,22 @@ def main():
         model.load_state_dict(ck["model"])
         opt.load_state_dict(ck["opt"])
         step = ck["step"]
-        print(f"resumed at step {step}")
+        if is_main:
+            print(f"resumed at step {step}")
 
-    fwd = torch.compile(model) if dev == "cuda" and not args.no_compile else model
-    train = Shards(sorted(glob.glob(os.path.join(args.data, "train_*.bin"))), seed=step + 1)
+    fwd = torch.compile(model) if dev.startswith("cuda") and not args.no_compile else model
+    if ddp:
+        fwd = DDP(fwd, device_ids=[rank])
+    train = Shards(sorted(glob.glob(os.path.join(args.data, "train_*.bin"))), seed=step + 1 + rank)
     val = Shards([os.path.join(args.data, "val.bin")], seed=0)
-    anneal = Shards(sorted(glob.glob(os.path.join(args.anneal, "*.bin"))), seed=step + 2) if args.anneal else None
+    anneal = Shards(sorted(glob.glob(os.path.join(args.anneal, "*.bin"))), seed=step + 2 + rank) if args.anneal else None
     decay_start = int(total_steps * (1 - args.decay_frac))
 
-    print(f"device {dev} | params {n_params / 1e6:.1f}M | {total_steps} steps x {tokens_per_step} tokens "
-          f"(micro {args.micro} x seq {args.seq} x accum {accum}) | train data {train.total / 1e9:.2f}B tokens")
-    with open(os.path.join(args.out, "args.json"), "w") as f:
-        json.dump(vars(args) | {"params": n_params, "total_steps": total_steps}, f, indent=2)
+    if is_main:
+        print(f"device {dev} | rank {rank}/{world} | params {n_params / 1e6:.1f}M | {total_steps} steps x {tokens_per_step} tokens "
+              f"(micro {args.micro} x seq {args.seq} x accum {accum}) | train data {train.total / 1e9:.2f}B tokens")
+        with open(os.path.join(args.out, "args.json"), "w") as f:
+            json.dump(vars(args) | {"params": n_params, "total_steps": total_steps, "world": world}, f, indent=2)
 
     def evaluate(n=20):
         model.eval()
@@ -130,13 +149,16 @@ def main():
         return sum(losses) / len(losses)
 
     def save(final=False):
+        if not is_main:
+            return
         tmp = ckpt_path + ".tmp"
-        torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "step": step}, tmp)
+        sd = fwd.module.state_dict() if ddp else model.state_dict()
+        torch.save({"model": sd, "opt": opt.state_dict(), "step": step}, tmp)
         os.replace(tmp, ckpt_path)
         if final:
-            save_hf(model, os.path.join(args.out, "final"))
+            save_hf(fwd.module if ddp else model, os.path.join(args.out, "final"))
 
-    log = open(os.path.join(args.out, "log.jsonl"), "a")
+    log = open(os.path.join(args.out, "log.jsonl"), "a") if is_main else None
     t_start = t_last = time.time()
     last_ckpt = time.time()
     tok_since = 0
@@ -145,8 +167,9 @@ def main():
         if step == decay_start and not os.path.exists(os.path.join(args.out, "predecay")):
             # the last point before the learning rate falls: training can later continue from here with more data
             save()
-            save_hf(model, os.path.join(args.out, "predecay"))
-            print(f"saved the pre-decay model at step {step}", flush=True)
+            save_hf(fwd.module if ddp else model, os.path.join(args.out, "predecay"))
+            if is_main:
+                print(f"saved the pre-decay model at step {step}", flush=True)
         lr = lr_at(step, total_steps, args.lr, args.warmup, args.decay_frac)
         for g in opt.param_groups:
             g["lr"] = lr
@@ -164,7 +187,7 @@ def main():
         step += 1
         tok_since += tokens_per_step
 
-        if step % 10 == 0 or step == total_steps:
+        if is_main and (step % 10 == 0 or step == total_steps):
             now = time.time()
             tps = tok_since / (now - t_last)
             t_last, tok_since = now, 0
@@ -186,11 +209,12 @@ def main():
             save()
             last_ckpt = time.time()
         if over_time:
-            print(f"stopping: --max-hours {args.max_hours} reached at step {step}")
+            if is_main:
+                print(f"stopping: --max-hours {args.max_hours} reached at step {step}")
             break
 
     save(final=step >= total_steps)
-    if step >= total_steps:
+    if step >= total_steps and is_main:
         for f in glob.glob(os.path.join(args.tokenizer, "*")):
             if os.path.isfile(f):
                 with open(f, "rb") as a, open(os.path.join(args.out, "final", os.path.basename(f)), "wb") as b:
@@ -198,6 +222,8 @@ def main():
         with open(os.path.join(args.out, "DONE"), "w") as f:
             f.write(json.dumps({"step": step, "hours": (time.time() - t_start) / 3600}))
         print("done:", os.path.join(args.out, "final"))
+    if ddp:
+        dist.destroy_process_group()
 
 
 if __name__ == "__main__":
