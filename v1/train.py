@@ -20,9 +20,59 @@ import time
 import numpy as np
 import torch
 import torch.distributed as dist
+import torch.nn as nn
 from torch.nn.parallel import DistributedDataParallel as DDP
 
 from v1.model import LSLM, PRESETS, save_hf
+
+
+class AdamW_bf16(torch.optim.AdamW):
+    """AdamW that stores the two moments (exp_avg, exp_avg_sq) in bfloat16 to halve optimizer
+    memory, while keeping fp32 master weights (the params stay fp32). Moment updates are done in
+    fp32 then rounded to bf16, so quality is essentially unchanged — unlike a full fp8 optimizer.
+    """
+
+    @torch.no_grad()
+    def step(self, closure=None):
+        loss = None
+        if closure is not None:
+            with torch.enable_grad():
+                loss = closure()
+        for group in self.param_groups:
+            beta1, beta2 = group["betas"]
+            eps = group["eps"]
+            lr = group["lr"]
+            wd = group["weight_decay"]
+            for p in group["params"]:
+                if p.grad is None:
+                    continue
+                grad = p.grad
+                if grad.is_sparse:
+                    raise RuntimeError("AdamW_bf16 does not support sparse gradients")
+                state = self.state[p]
+                if len(state) == 0:
+                    state["step"] = 0
+                    state["exp_avg"] = torch.zeros_like(p, dtype=torch.bfloat16)
+                    state["exp_avg_sq"] = torch.zeros_like(p, dtype=torch.bfloat16)
+                exp_avg, exp_avg_sq = state["exp_avg"], state["exp_avg_sq"]
+                state["step"] += 1
+                step = state["step"]
+                # decoupled weight decay on the fp32 param
+                if wd != 0:
+                    p.mul_(1 - lr * wd)
+                # update moments in fp32, store in bf16
+                exp_avg_f = exp_avg.float()
+                exp_avg_sq_f = exp_avg_sq.float()
+                exp_avg_f.mul_(beta1).add_(grad, alpha=1 - beta1)
+                exp_avg_sq_f.mul_(beta2).addcmul_(grad, grad, value=1 - beta2)
+                exp_avg.copy_(exp_avg_f)
+                exp_avg_sq.copy_(exp_avg_sq_f)
+                bias1 = 1 - beta1 ** step
+                bias2 = 1 - beta2 ** step
+                denom = (exp_avg_sq_f.sqrt() / math.sqrt(bias2)).add_(eps)
+                step_size = lr / bias1
+                p.addcdiv_(exp_avg_f, denom, value=-step_size)
+        return loss
 
 
 class Shards:
@@ -75,6 +125,9 @@ def main():
     ap.add_argument("--max-hours", type=float, default=11, help="stop (and save) after this long")
     ap.add_argument("--price", type=float, default=0.0, help="GPU price per hour, for the cost estimate")
     ap.add_argument("--no-compile", action="store_true")
+    ap.add_argument("--opt-dtype", default="fp32", choices=["fp32", "bf16"],
+                    help="optimizer state precision; bf16 halves Adam memory with negligible quality loss")
+    ap.add_argument("--fp8", action="store_true", help="FP8 matmuls via torchao (needs torchao installed)")
     ap.add_argument("--tokenizer", default="v1/tokenizer")
     ap.add_argument("--ddp", action="store_true", help="use torch.distributed (launch with torchrun)")
     args = ap.parse_args()
@@ -98,6 +151,7 @@ def main():
         torch.backends.cuda.matmul.allow_tf32 = True
         torch.backends.cudnn.allow_tf32 = True
     amp = torch.autocast("cuda", dtype=torch.bfloat16) if dev.startswith("cuda") else torch.autocast("cpu", enabled=False)
+    use_fp8 = args.fp8 and dev.startswith("cuda")
 
     cfg = PRESETS[args.preset]
     cfg.max_seq = max(cfg.max_seq, args.seq)
@@ -111,8 +165,15 @@ def main():
     decay, no_decay = [], []
     for name, p in model.named_parameters():
         (decay if p.dim() >= 2 else no_decay).append(p)
-    opt = torch.optim.AdamW([{"params": decay, "weight_decay": args.wd}, {"params": no_decay, "weight_decay": 0.0}],
-                            lr=args.lr, betas=(0.9, 0.95), eps=1e-8, fused=dev.startswith("cuda"))
+
+    if use_fp8:
+        from torchao.float8 import convert_to_float8_training
+        convert_to_float8_training(model, module_filter_fn=lambda m, fqn: isinstance(m, nn.Linear)
+                                   and m.in_features % 16 == 0 and m.out_features % 16 == 0)
+
+    opt_cls = AdamW_bf16 if (args.opt_dtype == "bf16" and dev.startswith("cuda")) else torch.optim.AdamW
+    opt = opt_cls([{"params": decay, "weight_decay": args.wd}, {"params": no_decay, "weight_decay": 0.0}],
+                  lr=args.lr, betas=(0.9, 0.95), eps=1e-8, fused=(dev.startswith("cuda") and opt_cls is torch.optim.AdamW))
 
     ckpt_path = os.path.join(args.out, "ckpt.pt")
     step = 0

@@ -52,7 +52,7 @@ stamp "1/4 python packages"
 python - <<'EOF' || pip install --quiet --break-system-packages "torch>=2.5"
 import torch; v = tuple(int(x) for x in torch.__version__.split("+")[0].split(".")[:2]); assert v >= (2, 5), v
 EOF
-pip install --quiet --break-system-packages sentencepiece pyarrow numpy jinja2 safetensors
+pip install --quiet --break-system-packages sentencepiece pyarrow numpy jinja2 safetensors torchao
 python -c "import torch; print('torch', torch.__version__, 'GPU', torch.cuda.get_device_name(0))"
 
 stamp "2/4 download data"
@@ -100,9 +100,9 @@ stamp "4/4 train"
 GPUS=${GPUS:-1}
 if [ "$GPUS" -gt 1 ]; then
     torchrun --nproc_per_node="$GPUS" -m v1.train --preset lslm1-250m --data "$TOK/main" --anneal "$TOK/anneal" --anneal-weight 0.08 \
-        --out "$RUN" --tokens "$TOKENS" --price "$PRICE" --max-hours "${MAX_HOURS:-12}" --ddp 2>&1 | grep -v "Warning"
+        --out "$RUN" --tokens "$TOKENS" --price "$PRICE" --max-hours "${MAX_HOURS:-12}" --ddp --opt-dtype bf16 --fp8 2>&1 | grep -v "Warning"
 else
     python -m v1.train --preset lslm1-250m --data "$TOK/main" --anneal "$TOK/anneal" --anneal-weight 0.08 \
-        --out "$RUN" --tokens "$TOKENS" --price "$PRICE" --max-hours "${MAX_HOURS:-12}" 2>&1 | grep -v "Warning"
+        --out "$RUN" --tokens "$TOKENS" --price "$PRICE" --max-hours "${MAX_HOURS:-12}" --opt-dtype bf16 --fp8 2>&1 | grep -v "Warning"
 fi
 stamp "training finished"

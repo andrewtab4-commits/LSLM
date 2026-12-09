@@ -20,6 +20,7 @@ train = [
     "sentencepiece>=0.2.3",
     "protobuf>=7.36.2",
     "pyarrow>=18",
+    "torchao>=0.7",
 ]
 
 [tool.uv]
