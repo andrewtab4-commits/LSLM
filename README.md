@@ -68,6 +68,10 @@ puts it back through **swappable packs**, which is the whole point.
 LSLM is funded by one person out of pocket. If you find it useful, you can help fund the next
 versions (LSLM 2 and LSLM 3 need rented GPUs): **[lslm.netlify.app](https://lslm.netlify.app)**.
 
+**Have compute to spare?** If you can provide compute — rented H100 GPUs, spare GPU time, or a
+donation toward the next training run — please get in touch:
+**[andrei.no.music@proton.me](mailto:andrei.no.music@proton.me)**.
+
 ## Install
 
 You need [git](https://git-scm.com/downloads) and about 4 GB of free space.
